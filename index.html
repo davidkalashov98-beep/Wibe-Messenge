@@ -11,6 +11,10 @@
   var theme = 'dark';
   try { if (localStorage.getItem('wibe-theme') === 'light') theme = 'light'; } catch (e) {}
   document.documentElement.dataset.theme = theme;
+  var accent = 'violet';
+  try { accent = localStorage.getItem('wibe-accent') || accent; } catch (e) {}
+  if (['violet','blue','green','pink','orange','red'].indexOf(accent) < 0) accent = 'violet';
+  document.documentElement.dataset.accent = accent;
   if (theme === 'light') document.querySelector('meta[name="theme-color"]').content = '#ffffff';
 })();
 </script>
@@ -33,6 +37,17 @@
   --danger:#c81e33; --ok:#0f7a50; --overlay:rgba(23,26,38,.4); --shadow:#171a2630;
   color-scheme:light;
 }
+/* ===== Акцентные цвета (фиолетовый задан в темах выше) ===== */
+[data-accent="blue"]  {--accent:#1d6fe0;--accent-2:#1b7fd4;--hl:#7cc0ff;--hl-light:#1259b8}
+[data-accent="green"] {--accent:#107954;--accent-2:#16855f;--hl:#5fdcab;--hl-light:#0b6445}
+[data-accent="pink"]  {--accent:#cc2a73;--accent-2:#d63f88;--hl:#ff8fc4;--hl-light:#a81b5c}
+[data-accent="orange"]{--accent:#b84e07;--accent-2:#c65d0c;--hl:#ffab6b;--hl-light:#984000}
+[data-accent="red"]   {--accent:#c92f35;--accent-2:#d63d42;--hl:#ff8b8e;--hl-light:#ab2028}
+[data-accent]:not([data-accent="violet"]){--author:var(--hl);--read:var(--hl);
+  --selected:color-mix(in srgb,var(--accent) 28%,var(--panel))}
+[data-theme="light"][data-accent]:not([data-accent="violet"]){--author:var(--hl-light);--read:var(--hl-light);
+  --selected:color-mix(in srgb,var(--accent) 18%,#fff)}
+
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:var(--page);color:var(--text);overflow:hidden;
   font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
@@ -95,19 +110,24 @@ input:focus,textarea:focus{border-color:var(--accent);outline:none}
 #messages{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px 10px;display:flex;flex-direction:column;gap:8px}
 /* прижимаем сообщения к низу, не ломая прокрутку */
 #messages>:first-child{margin-top:auto}
-.msg{display:flex;align-items:flex-end;gap:8px;max-width:85%;animation:fade .2s ease}
+.msg{display:grid;grid-template-columns:32px minmax(0,auto);column-gap:8px;justify-items:start;align-self:flex-start;flex-shrink:0;max-width:85%;animation:fade .2s ease}
+.msg>.avatar{grid-area:1/1;align-self:end}
+.msg>.bubble{grid-area:1/2}
+.msg>.reactions{grid-area:2/2}
+.msg>.status{grid-area:3/2}
 .msg .avatar{width:32px;height:32px;font-size:18px}
-.msg.mine{align-self:flex-end;flex-direction:row-reverse}
+.msg.mine{align-self:flex-end;grid-template-columns:minmax(0,auto) 32px;justify-items:end}
+.msg.mine>.avatar{grid-area:1/2}
+.msg.mine>.bubble{grid-area:1/1}
+.msg.mine>.reactions{grid-area:2/1;justify-content:flex-end}
+.msg.mine>.status{grid-area:3/1}
 .bubble{min-width:0;padding:8px 12px 6px;background:var(--other-bg);color:var(--other-text);border-radius:18px 18px 18px 5px}
 .mine .bubble{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--mine-text);border-radius:18px 18px 5px 18px}
 .author{font-size:12px;font-weight:700;color:var(--author)}
 .text{white-space:pre-wrap;overflow-wrap:anywhere}
 .meta{font-size:11px;text-align:right;opacity:.6}
-/* колонка «пузырь + статус» у своих сообщений */
-.col{min-width:0;display:flex;flex-direction:column;align-items:flex-end}
 .status{font-size:11px;color:var(--muted);margin-top:3px;padding-right:4px;white-space:nowrap}
 .status.read{color:var(--read)}
-.msg.mine .avatar{margin-bottom:17px} /* аватар вровень с пузырём, а не со статусом */
 
 /* ===== Галочка верификации ===== */
 .name{display:flex;align-items:center;gap:5px;min-width:0}
@@ -131,6 +151,7 @@ input:focus,textarea:focus{border-color:var(--accent);outline:none}
   padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
 .composer textarea{resize:none;max-height:130px;border-radius:21px;padding:9px 16px}
 .composer .icon{background:var(--accent);color:var(--on-accent)}
+.composer .icon .svg{color:var(--on-accent)}
 
 /* ===== Модальные окна ===== */
 .overlay{position:absolute;inset:0;z-index:10;background:var(--overlay);display:flex;align-items:flex-end;justify-content:center;animation:fadein .2s}
@@ -171,6 +192,51 @@ input:focus,textarea:focus{border-color:var(--accent);outline:none}
 .error{color:var(--danger);font-size:13px}
 .row-btn{width:100%}
 
+/* ===== Вкладки и нижняя панель ===== */
+.tab-page{flex:1;min-height:0;display:flex;flex-direction:column;animation:fade .25s ease}
+.tabbar{display:grid;grid-template-columns:1fr 1fr;background:var(--panel);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px;font-size:12px;color:var(--muted);transition:color .2s}
+.tabbar button[aria-selected="true"]{color:var(--accent)}
+.tabbar .svg{width:24px;height:24px}
+header .actions{display:flex;gap:8px}
+.icon>span{display:grid;place-items:center}
+[data-theme="dark"] .when-light,[data-theme="light"] .when-dark{display:none}
+.empty .big{font-size:72px;line-height:1.2;margin-bottom:12px}
+
+/* ===== Панель «Профиль» ===== */
+.profile-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain}
+.profile-body{max-width:420px;margin:0 auto;padding:20px 16px 24px;display:flex;flex-direction:column;gap:12px}
+.name-row{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+.name-row .icon{width:34px;height:34px}
+.name-row .svg{width:18px;height:18px}
+.nick-form{display:flex;flex-direction:column;gap:8px;text-align:left;margin:8px 0}
+.nick-form>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* ===== Акцентный цвет ===== */
+.swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.swatches button{aspect-ratio:1;border-radius:50%;border:3px solid var(--panel)}
+.swatches button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--text)}
+
+/* ===== Реакции ===== */
+.bubble{cursor:pointer}
+@media(pointer:coarse){.bubble{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
+.reactions{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.reactions:empty{display:none}
+.reactions button{font-size:13px;line-height:1;padding:5px 8px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line)}
+.reactions button.own{background:var(--selected);border-color:var(--accent)}
+.reaction-bar{position:absolute;z-index:5;display:flex;gap:2px;padding:5px;border-radius:26px;background:var(--panel);
+  border:1px solid var(--line);box-shadow:0 8px 28px var(--shadow);animation:fade .15s}
+.reaction-bar button{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;font-size:22px}
+.reaction-bar button:hover,.reaction-bar button.own{background:var(--selected)}
+.reaction-bar .svg{width:19px;height:19px;color:var(--muted)}
+
+/* ===== Экран блокировки ===== */
+#blocked{z-index:30;background:var(--bg);overflow-y:auto;padding:24px}
+.blocked-box{width:100%;max-width:340px;margin:auto;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;
+  background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:28px 22px}
+.blocked-box .svg{width:72px;height:72px;color:var(--danger);stroke-width:1.6}
+
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}.spinner{animation-duration:1.5s!important;animation-iteration-count:infinite}}
 </style>
 </head>
@@ -201,21 +267,71 @@ input:focus,textarea:focus{border-color:var(--accent);outline:none}
     </div>
   </section>
 
-  <!-- Список чатов -->
+  <!-- Главный экран: вкладки «Чаты» и «Профиль» -->
   <section class="screen" id="home" hidden>
     <header>
       <h1>Wibe-Messenge</h1>
-      <button class="icon" id="settingsBtn" aria-label="Настройки"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
-      <button class="icon" id="profileBtn" aria-label="Профиль">😎</button>
+      <div class="actions">
+        <button class="icon" id="themeBtn" aria-label="Переключить тему">
+          <span class="when-dark"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19"/></svg></span><span class="when-light"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/></svg></span>
+        </button>
+        <button class="icon" id="settingsBtn" aria-label="Настройки"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+        <button class="icon" id="newChatBtn" aria-label="Новый чат"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      </div>
     </header>
-    <div class="list" id="chatList"></div>
-    <div class="bottom"><button class="btn" id="newChatBtn">＋ Новый чат</button></div>
+
+    <div class="tab-page" id="chatsTab">
+      <div class="list" id="chatList"></div>
+    </div>
+
+    <div class="tab-page" id="profileTab" hidden>
+      <div class="profile-scroll">
+        <div class="profile-body">
+          <div class="profile-top">
+            <div class="avatar" id="myAvatar"></div>
+            <div class="name-row">
+              <b id="myName"></b>
+              <button class="icon" id="editNickBtn" aria-label="Изменить ник" title="Изменить ник"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.500 6.500l4 4"/></svg></button>
+            </div>
+            <form class="nick-form" id="nickForm" novalidate hidden>
+              <input id="nickInput" maxlength="20" placeholder="Новый ник" autocomplete="off" autocapitalize="off" spellcheck="false">
+              <div class="error" id="nickError" role="alert" hidden></div>
+              <div><button type="button" class="btn ghost" id="nickCancel">Отмена</button><button class="btn" id="nickSave">Сохранить</button></div>
+            </form>
+            <span id="myEmail"></span>
+          </div>
+
+          <label class="label" for="bioInput">О себе</label>
+          <textarea id="bioInput" rows="3" maxlength="200" placeholder="Расскажите о себе"></textarea>
+          <button class="btn" id="saveBioBtn">Сохранить</button>
+
+          <div class="label">Аватар (эмодзи)</div>
+          <div class="emoji-grid" id="quickEmojis"></div>
+          <div class="label">Все эмодзи</div>
+          <div class="palette" id="palette"></div>
+          <label class="label" for="customEmoji">Свой эмодзи</label>
+          <form class="custom" id="customForm" novalidate>
+            <input id="customEmoji" placeholder="Вставьте эмодзи" autocomplete="off">
+            <button class="btn" id="customSave">Сохранить</button>
+          </form>
+          <div class="error" id="emojiError" role="alert" hidden></div>
+          <button type="button" class="row-btn" id="eraseBtn"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg> Стереть эмодзи</button>
+
+          <button class="btn danger" id="logoutBtn">Выйти</button>
+        </div>
+      </div>
+    </div>
+
+    <nav class="tabbar" role="tablist">
+      <button role="tab" data-tab="chats" aria-selected="true"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg>Чаты</button>
+      <button role="tab" data-tab="profile" aria-selected="false"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/></svg>Профиль</button>
+    </nav>
   </section>
 
   <!-- Открытый чат -->
   <section class="screen" id="chat" hidden>
     <header>
-      <button class="icon" id="backBtn" aria-label="Назад">←</button>
+      <button class="icon" id="backBtn" aria-label="Назад"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
       <div class="peer" id="peerBtn">
         <div class="avatar" id="chatAvatar"></div>
         <h1><span id="chatTitle"></span><small id="chatSub"></small></h1>
@@ -224,68 +340,28 @@ input:focus,textarea:focus{border-color:var(--accent);outline:none}
     <div id="messages"></div>
     <div class="composer">
       <textarea id="msgInput" rows="1" placeholder="Сообщение" maxlength="4000"></textarea>
-      <button class="icon" id="sendBtn" aria-label="Отправить">➤</button>
+      <button class="icon" id="sendBtn" aria-label="Отправить"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-5 16-3-6-8-2zM12 14l8-10"/></svg></button>
     </div>
   </section>
-
-  <!-- Профиль -->
-  <div class="overlay" id="profileModal" hidden>
-    <div class="modal">
-      <div class="modal-head"><b>Профиль</b><button class="icon" data-close aria-label="Закрыть">✕</button></div>
-      <div class="profile-top">
-        <div class="avatar" id="myAvatar"></div>
-        <b id="myName"></b><span id="myEmail"></span>
-      </div>
-      <label class="label" for="bioInput">О себе</label>
-      <textarea id="bioInput" rows="3" maxlength="200" placeholder="Расскажите о себе"></textarea>
-      <button class="btn" id="saveBioBtn">Сохранить</button>
-      <div class="emoji-grid" id="profileEmojis"></div>
-      <button class="row-btn" id="openSettingsBtn"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Настройки</button>
-      <button class="btn danger" id="logoutBtn">Выйти</button>
-    </div>
-  </div>
 
   <!-- Настройки -->
   <div class="overlay" id="settingsModal" hidden>
     <div class="modal">
-      <div class="modal-head"><b>Настройки</b><button class="icon" data-close aria-label="Закрыть">✕</button></div>
-
+      <div class="modal-head"><b>Настройки</b><button class="icon" data-close aria-label="Закрыть"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div class="label">Тема</div>
       <div class="themes">
-        <button type="button" data-set-theme="dark">
-          <svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/></svg>
-          Тёмная
-        </button>
-        <button type="button" data-set-theme="light">
-          <svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19"/></svg>
-          Светлая
-        </button>
+        <button type="button" data-set-theme="dark"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/></svg> Тёмная</button>
+        <button type="button" data-set-theme="light"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19"/></svg> Светлая</button>
       </div>
-
-      <div class="label">Аватар (эмодзи)</div>
-      <div class="current"><div class="avatar" id="settingsAvatar"></div></div>
-      <div class="emoji-grid" id="quickEmojis"></div>
-
-      <div class="label">Все эмодзи</div>
-      <div class="palette" id="palette"></div>
-
-      <label class="label" for="customEmoji">Свой эмодзи</label>
-      <form class="custom" id="customForm" novalidate>
-        <input id="customEmoji" placeholder="Вставьте эмодзи" autocomplete="off">
-        <button class="btn" id="customSave">Сохранить</button>
-      </form>
-      <div class="error" id="emojiError" role="alert" hidden></div>
-      <button type="button" class="row-btn" id="eraseBtn">
-        <svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
-        Стереть эмодзи
-      </button>
+      <div class="label">Акцентный цвет</div>
+      <div class="swatches" id="swatches"></div>
     </div>
   </div>
 
   <!-- Карточка собеседника -->
   <div class="overlay" id="peerModal" hidden>
     <div class="modal">
-      <div class="modal-head"><b>О собеседнике</b><button class="icon" data-close aria-label="Закрыть">✕</button></div>
+      <div class="modal-head"><b>О собеседнике</b><button class="icon" data-close aria-label="Закрыть"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div class="profile-top">
         <div class="avatar" id="peerAvatar"></div>
         <b id="peerName"></b>
@@ -297,7 +373,7 @@ input:focus,textarea:focus{border-color:var(--accent);outline:none}
   <!-- Новый чат -->
   <div class="overlay" id="newChatModal" hidden>
     <div class="modal">
-      <div class="modal-head"><b>Новый чат</b><button class="icon" data-close aria-label="Закрыть">✕</button></div>
+      <div class="modal-head"><b>Новый чат</b><button class="icon" data-close aria-label="Закрыть"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <input id="userSearch" placeholder="Поиск по имени">
       <div class="label">Один человек — личный чат, несколько — группа</div>
       <input id="groupTitle" placeholder="Название группы" maxlength="60" hidden>
@@ -305,6 +381,17 @@ input:focus,textarea:focus{border-color:var(--accent);outline:none}
       <button class="btn" id="createBtn" disabled>Создать чат</button>
     </div>
   </div>
+
+  <!-- Учётная запись заблокирована -->
+  <section class="screen" id="blocked" role="alertdialog" aria-modal="true" aria-labelledby="blockedText" hidden>
+    <div class="blocked-box">
+      <svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>
+      <b id="blockedText">Ваша учётная запись заблокирована за нарушение правил сообщества</b>
+      <button class="btn" id="blockedOk">Ок</button>
+    </div>
+  </section>
+
+  <div class="reaction-bar" id="reactionBar" role="menu" hidden></div>
 
   <div id="toasts" aria-live="polite"></div>
 </div>
@@ -387,6 +474,7 @@ function errText(e) {
   if (/database error saving new user/i.test(m)) return 'Не удалось создать профиль. Возможно, это имя уже занято';
   if (/password should be/i.test(m)) return 'Пароль слишком короткий';
   if (/rate limit|too many/i.test(m)) return 'Слишком много попыток, подождите немного';
+  if (/permission denied|row-level security/i.test(m)) return 'База не разрешила это действие (проверьте права)';
   if (/fetch|network/i.test(m)) return 'Нет соединения с сервером';
   return 'Ошибка: ' + m;
 }
@@ -458,25 +546,61 @@ async function handleSession(session) {
     if (listChannel) { sb.removeChannel(listChannel); listChannel = null; }
     document.querySelectorAll('.overlay').forEach(o => o.hidden = true);
     $('password').value = '';
+    $('bioInput').value = '';
+    closeNickForm();
     show('auth');
     return;
   }
   if (me && me.id === session.user.id) return; // этот пользователь уже загружен
   me = session.user;
-  show('home');
+  switchTab('chats');
+  show('splash');                       // чаты не показываем, пока не проверен профиль
   $('chatList').replaceChildren(el('div', 'spinner'));
-  await loadMyProfile();
+  const user = me;
+  const allowed = await loadMyProfile();
+  if (!allowed || me !== user) return;  // заблокирован или уже вышел
+  show('home');
   subscribeList();
   await loadChats();
 }
 
+// Возвращает false, если пользоваться приложением дальше нельзя
 async function loadMyProfile() {
-  const { data, error } = await sb.from('profiles').select('*').eq('id', me.id).maybeSingle();
+  const user = me;
+  if (!user) return false;
+  const { data, error } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+  if (me !== user) return false;        // пока грузили, вышли из аккаунта
+  if (data?.is_blocked === true) { await blockUser(); return false; }
   if (error) toast(errText(error));
   myProfile = data || { id: me.id, username: me.user_metadata?.username || 'Я', avatar_emoji: '😎' };
   profiles.set(me.id, myProfile);
-  setAvatar($('profileBtn'), myProfile.avatar_emoji);
+  return true;
 }
+
+/* ================= Блокировка ================= */
+let blocking = false;
+async function blockUser() {
+  if (blocking) return;
+  blocking = true;
+  $('toasts').replaceChildren();
+  $('blocked').hidden = false;          // экран сразу закрывает всё приложение
+  $('blockedOk').focus();
+  try {
+    const { error } = await sb.auth.signOut();
+    if (error) await sb.auth.signOut({ scope: 'local' }); // нет связи: удаляем сессию на устройстве
+  } finally {
+    await handleSession(null);          // очищаем чаты и подписки
+    blocking = false;
+  }
+}
+// Проверка во время работы: администратор может заблокировать в любой момент
+async function checkBlocked() {
+  const user = me;
+  if (!user || blocking) return;
+  const { data } = await sb.from('profiles').select('is_blocked').eq('id', user.id).maybeSingle();
+  if (me === user && data?.is_blocked === true) await blockUser();
+}
+$('blockedOk').onclick = () => { $('blocked').hidden = true; };
 
 /* ================= Список чатов ================= */
 let loadingChats = null;
@@ -518,11 +642,12 @@ async function fetchChats() {
       if (pr.error) throw pr.error;
       pr.data.forEach(x => profiles.set(x.id, x));
 
+      const alive = new Set(pr.data.map(x => x.id)); // у кого есть профиль
       result = c.data.map(chat => ({
         ...chat,
-        members: p.data.filter(r => r.chat_id === chat.id).map(r => r.user_id),
+        members: p.data.filter(r => r.chat_id === chat.id && alive.has(r.user_id)).map(r => r.user_id),
         last: m.data.find(x => x.chat_id === chat.id) || null
-      }));
+      })).filter(chat => chat.members.some(id => id !== uid)); // без собеседника чат не показываем
     }
     if (!me || me.id !== uid) return; // пока грузили, пользователь сменился
     chats = result;
@@ -551,7 +676,9 @@ function chatView(chat) {
 function renderChats() {
   if (!me) return;
   if (!chats.length) {
-    $('chatList').replaceChildren(el('div', 'empty', 'Пока нет чатов. Нажмите «Новый чат», чтобы начать общение.'));
+    const box = el('div', 'empty');
+    box.append(el('div', 'big', '🎮'), el('div', '', 'Пока тихо… Нажми + в шапке, чтобы создать первый чат'));
+    $('chatList').replaceChildren(box);
     return;
   }
   const stamp = c => new Date((c.last && isFresh(c.last) ? c.last.created_at : c.created_at) || 0).getTime();
@@ -598,6 +725,7 @@ function renderHeader(chat) {
 
 function openChat(chat) {
   closeChat();
+  switchTab('chats');
   current = chat;
   renderHeader(chat);
   $('messages').replaceChildren(el('div', 'spinner'));
@@ -612,6 +740,9 @@ function openChat(chat) {
     .on('postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages', filter: `chat_id=eq.${chat.id}` },
         ({ new: msg }) => addMessage(msg))
+    .on('postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'messages', filter: `chat_id=eq.${chat.id}` },
+        ({ new: msg }) => { if (current === chat) setReactions(msg.id, msg.reactions); })
     .subscribe(status => {
       // после подключения (и переподключения) догружаем то, что могли пропустить
       if (status === 'SUBSCRIBED') loadHistory();
@@ -640,6 +771,8 @@ function closeChat() {
   if (chatChannel) { sb.removeChannel(chatChannel); chatChannel = null; }
   if (readChannel) { sb.removeChannel(readChannel); readChannel = null; }
   current = null;
+  closeReactionBar();
+  reactionsById = new Map();
   readers = new Map();
   $('peerModal').hidden = true;
   shownIds = new Set();
@@ -675,7 +808,8 @@ function updateEmpty() {
 }
 
 function addMessage(msg) {
-  if (!current || msg.chat_id !== current.id || shownIds.has(msg.id) || !isFresh(msg)) return;
+  if (!current || msg.chat_id !== current.id || !isFresh(msg)) return;
+  if (shownIds.has(msg.id)) return setReactions(msg.id, msg.reactions); // дубль: только обновляем реакции
   shownIds.add(msg.id);
 
   const box = $('messages');
@@ -691,18 +825,19 @@ function addMessage(msg) {
   const bubble = el('div', 'bubble');
   if (current.is_group && !mine) bubble.append(setName(el('div', 'author'), author.username, author));
   bubble.append(el('div', 'text', msg.content), el('div', 'meta', timeStr(msg.created_at)));
-  let body = bubble;
+  const reactions = el('div', 'reactions');
+  attachReactionGestures(bubble, msg.id);
+  row.append(avatar(author.avatar_emoji), bubble, reactions);
   if (mine) {                      // под своим пузырём — статус прочтения
-    body = el('div', 'col');
     const status = el('div', 'status');
     paintStatus(status, +row.dataset.time);
-    body.append(bubble, status);
+    row.append(status);
   }
-  row.append(avatar(author.avatar_emoji), body);
 
   // вставляем по времени, даже если сообщения пришли не по порядку
   const next = [...box.querySelectorAll('.msg')].find(n => +n.dataset.time > +row.dataset.time);
   box.insertBefore(row, next || null);
+  setReactions(msg.id, msg.reactions);
   updateEmpty();
   if (nearBottom || mine) box.scrollTop = box.scrollHeight;
 
@@ -727,6 +862,120 @@ function refreshAuthor(p) {
     if (a) setName(a, p.username, p);
   });
 }
+
+/* ================= Реакции ================= */
+const REACTIONS = ['❤️', '🔥', '😂', '👍', '😮', '😢'];
+let reactionsById = new Map();   // id сообщения -> объект reactions
+let barFor = null;               // для какого сообщения открыта панель
+const msgRow = id => $('messages').querySelector(`.msg[data-id="${id}"]`);
+const usersOf = (data, emoji) => Array.isArray(data?.[emoji]) ? data[emoji] : [];
+
+// Рисует «❤️ 2» под пузырём
+function setReactions(id, data) {
+  const row = msgRow(id);
+  if (!row) return;
+  reactionsById.set(String(id), data || {});
+  const box = $('messages');
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  row.querySelector('.reactions').replaceChildren(...REACTIONS.filter(e => usersOf(data, e).length).map(e => {
+    const users = usersOf(data, e);
+    const chip = el('button', users.includes(me.id) ? 'own' : '', `${e} ${users.length}`);
+    chip.type = 'button';
+    chip.onclick = () => toggleReaction(id, e);
+    return chip;
+  }));
+  if (nearBottom) box.scrollTop = box.scrollHeight;
+}
+
+// Свои нажатия выполняются по очереди, чтобы не затирать друг друга
+let reactionQueue = Promise.resolve();
+function toggleReaction(id, emoji) {
+  closeReactionBar();
+  const chat = current, uid = me.id;
+  reactionQueue = reactionQueue.then(async () => {
+    // берём свежее значение из базы: кто-то мог отреагировать только что
+    const fresh = await sb.from('messages').select('reactions').eq('id', id).single();
+    if (fresh.error) throw fresh.error;
+    const next = { ...(fresh.data.reactions || {}) };
+    const users = usersOf(next, emoji);
+    next[emoji] = users.includes(uid) ? users.filter(u => u !== uid) : [...users, uid];
+    if (!next[emoji].length) delete next[emoji];
+    const { data, error } = await sb.from('messages').update({ reactions: next }).eq('id', id).select('reactions').single();
+    if (error) throw error;
+    if (current === chat) setReactions(id, data.reactions);
+  }).catch(e => toast(errText(e)));
+}
+
+function closeReactionBar() {
+  barFor = null;
+  $('reactionBar').hidden = true;
+}
+
+function openReactionBar(bubble, id) {
+  const bar = $('reactionBar');
+  const data = reactionsById.get(String(id));
+  const buttons = REACTIONS.map(e => {
+    const b = el('button', usersOf(data, e).includes(me.id) ? 'own' : '', e);
+    b.type = 'button';
+    b.onclick = () => toggleReaction(id, e);
+    return b;
+  });
+  // копирование: на телефоне долгий тап занят реакциями
+  const copy = el('button');
+  copy.type = 'button';
+  copy.setAttribute('aria-label', 'Копировать текст');
+  copy.innerHTML = '<svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>';
+  copy.onclick = async () => {
+    const text = bubble.querySelector('.text').textContent;
+    closeReactionBar();
+    try { await navigator.clipboard.writeText(text); toast('Скопировано', true); }
+    catch (e) { toast('Не удалось скопировать'); }
+  };
+  bar.replaceChildren(...buttons, copy);
+  bar.hidden = false;
+  barFor = String(id);
+
+  // ставим панель над пузырём (или под ним, если сверху нет места)
+  const app = $('app').getBoundingClientRect();
+  const r = bubble.getBoundingClientRect();
+  const minTop = $('messages').getBoundingClientRect().top - app.top;
+  let top = r.top - app.top - bar.offsetHeight - 6;
+  if (top < minTop) top = r.bottom - app.top + 6;
+  const wanted = r.left - app.left + r.width / 2 - bar.offsetWidth / 2;
+  bar.style.top = top + 'px';
+  bar.style.left = Math.max(6, Math.min(wanted, app.width - bar.offsetWidth - 6)) + 'px';
+}
+
+// Клик, тап и долгий тап по пузырю
+function attachReactionGestures(bubble, id) {
+  let timer = null, longPressed = false, x = 0, y = 0;
+  const stop = () => clearTimeout(timer);
+  bubble.tabIndex = 0;
+  bubble.addEventListener('pointerdown', e => {
+    longPressed = false;
+    if (e.pointerType === 'mouse') return;
+    x = e.clientX; y = e.clientY;
+    timer = setTimeout(() => { longPressed = true; openReactionBar(bubble, id); }, 450);
+  });
+  bubble.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - x, e.clientY - y) > 10) stop(); });
+  bubble.addEventListener('pointerup', stop);
+  bubble.addEventListener('pointercancel', stop);
+  bubble.addEventListener('contextmenu', e => { if (matchMedia('(pointer:coarse)').matches) e.preventDefault(); });
+  // чтобы клавиатура на телефоне не закрывалась при тапе по сообщению
+  bubble.addEventListener('mousedown', e => { if (matchMedia('(pointer:coarse)').matches) e.preventDefault(); });
+  bubble.addEventListener('click', () => {
+    if (longPressed || String(getSelection())) return; // уже открыта или пользователь выделяет текст
+    openReactionBar(bubble, id);
+  });
+  bubble.addEventListener('keydown', e => { if (e.key === 'Enter') openReactionBar(bubble, id); });
+}
+
+// Закрытие: клик вне панели, прокрутка, изменение размера, Escape
+document.addEventListener('pointerdown', e => { if (barFor && !e.target.closest('#reactionBar')) closeReactionBar(); });
+$('reactionBar').addEventListener('pointerdown', e => e.preventDefault());
+$('messages').addEventListener('scroll', closeReactionBar);
+window.addEventListener('resize', closeReactionBar);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeReactionBar(); });
 
 /* ================= «Прочитано» ================= */
 // Запоминаем время прочтения; более старые данные не затирают новые
@@ -863,14 +1112,47 @@ window.addEventListener('popstate', () => {
   renderChats();
 });
 
+/* ================= Вкладки ================= */
+function switchTab(name) {
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
+  $('chatsTab').hidden = name !== 'chats';
+  $('profileTab').hidden = name !== 'profile';
+}
+async function openProfile() {
+  if (!myProfile || !$('profileTab').hidden) return;
+  switchTab('profile');
+  closeNickForm();
+  $('bioInput').value = myProfile.bio || '';
+  renderProfile();
+  const before = $('bioInput').value;
+  await loadMyProfile();           // профиль могли изменить с другого устройства
+  if (!myProfile) return;
+  if ($('bioInput').value === before) $('bioInput').value = myProfile.bio || ''; // не затираем набранное
+  renderProfile();
+}
+document.querySelector('[data-tab="profile"]').onclick = openProfile;
+document.querySelector('[data-tab="chats"]').onclick = () => switchTab('chats');
+
 /* ================= Профиль ================= */
 function renderProfile() {
+  if (!myProfile) return;
   setAvatar($('myAvatar'), myProfile.avatar_emoji);
   setName($('myName'), myProfile.username, myProfile);
   $('myEmail').textContent = me.email;
-  fillEmojiGrid($('profileEmojis'), myProfile.avatar_emoji, changeEmoji);
+  renderAvatarPicker();
 }
-// Сохраняет аватар ('' = без эмодзи) и обновляет его во всём интерфейсе
+
+// После любого изменения своего профиля обновляем весь интерфейс
+function applyMyProfile(data) {
+  myProfile = data;
+  profiles.set(me.id, data);
+  refreshAuthor(data);             // мои сообщения в открытом чате
+  if (current) renderHeader(current);
+  renderChats();
+  renderProfile();
+}
+
+// Сохраняет аватар ('' = без эмодзи)
 let savingEmoji = false;
 async function changeEmoji(emoji) {
   if (savingEmoji) return;
@@ -878,17 +1160,45 @@ async function changeEmoji(emoji) {
   const { data, error } = await sb.from('profiles').update({ avatar_emoji: emoji }).eq('id', me.id).select().single();
   savingEmoji = false;
   if (error) return toast(errText(error));
-  myProfile = data;
-  profiles.set(me.id, data);
-  setAvatar($('profileBtn'), data.avatar_emoji);
-  refreshAuthor(data);                  // мои сообщения в открытом чате
-  if (current) renderHeader(current);
-  renderChats();
-  renderProfile();
-  renderSettings();
+  applyMyProfile(data);
   toast('Сохранено', true);
 }
 
+/* ----- Смена ника ----- */
+function showNickError(text) {
+  $('nickError').textContent = text;
+  $('nickError').hidden = !text;
+}
+function closeNickForm() {
+  $('nickForm').hidden = true;
+  showNickError('');
+}
+$('editNickBtn').onclick = () => {
+  if (!$('nickForm').hidden) return closeNickForm();
+  $('nickForm').hidden = false;
+  $('nickInput').value = myProfile.username;
+  $('nickInput').focus();
+  $('nickInput').select();
+};
+$('nickCancel').onclick = closeNickForm;
+$('nickInput').oninput = () => showNickError('');
+$('nickForm').onsubmit = async ev => {
+  ev.preventDefault();
+  const username = $('nickInput').value;
+  if (username === myProfile.username) return closeNickForm();
+  if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
+    return showNickError('От 3 до 20 символов: латиница, цифры и подчёркивание');
+  }
+  $('nickSave').disabled = true;
+  const { data, error } = await sb.from('profiles').update({ username }).eq('id', me.id).select().single();
+  $('nickSave').disabled = false;
+  if (error) return showNickError(error.code === '23505' ? 'Этот ник уже занят' : errText(error));
+  closeNickForm();
+  applyMyProfile(data);
+  toast('Ник изменён', true);
+};
+
+/* ----- «О себе» и выход ----- */
 $('saveBioBtn').onclick = async () => {
   const btn = $('saveBioBtn');
   const bio = $('bioInput').value.trim();
@@ -898,17 +1208,9 @@ $('saveBioBtn').onclick = async () => {
   btn.disabled = false;
   btn.textContent = 'Сохранить';
   if (error) return toast(errText(error));
-  myProfile = data;
-  profiles.set(me.id, data);
+  applyMyProfile(data);
   $('bioInput').value = data.bio || '';
   toast('Сохранено', true);
-};
-$('profileBtn').onclick = async () => {
-  if (!myProfile) return;
-  await loadMyProfile();           // bio могли изменить с другого устройства
-  $('bioInput').value = myProfile.bio || '';
-  renderProfile();
-  $('profileModal').hidden = false;
 };
 $('logoutBtn').onclick = async () => {
   $('logoutBtn').disabled = true;
@@ -917,20 +1219,7 @@ $('logoutBtn').onclick = async () => {
   $('logoutBtn').disabled = false;
 };
 
-/* ================= Настройки: тема ================= */
-function setTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#ffffff' : '#0f1117';
-  try { localStorage.setItem('wibe-theme', theme); } catch (e) { /* хранилище недоступно */ }
-  markTheme();
-}
-function markTheme() {
-  const theme = document.documentElement.dataset.theme;
-  document.querySelectorAll('[data-set-theme]').forEach(b => b.setAttribute('aria-pressed', b.dataset.setTheme === theme));
-}
-document.querySelectorAll('[data-set-theme]').forEach(b => b.onclick = () => setTheme(b.dataset.setTheme));
-
-/* ================= Настройки: аватар ================= */
+/* ----- Эмодзи-аватар ----- */
 // Расширенная палитра по категориям
 const PALETTE = {
   'Лица': '😃 😄 😁 😆 😅 🤣 🙂 🙃 😉 😊 🥰 😘 😋 😜 🤪 🤗 🤭 🤫 🤔 🤐 😏 😌 😴 🤯 🥶 🥵 😱 😭 😤 🤬 🥺',
@@ -957,11 +1246,9 @@ function showEmojiError(text) {
   $('emojiError').hidden = !text;
 }
 
-// Обновляет текущий аватар и подсветку в сетках
-function renderSettings() {
-  if (!myProfile) return;
+// Обновляет подсветку в сетках и поле ввода
+function renderAvatarPicker() {
   const active = myProfile.avatar_emoji;
-  setAvatar($('settingsAvatar'), active);
   fillEmojiGrid($('quickEmojis'), active, changeEmoji);
   $('palette').querySelectorAll('button').forEach(b => b.classList.toggle('selected', b.textContent === active));
   $('customEmoji').value = active;
@@ -981,16 +1268,6 @@ for (const [name, list] of Object.entries(PALETTE)) {
   $('palette').append(el('div', 'label', name), grid);
 }
 
-function openSettings() {
-  if (!myProfile) return;
-  $('profileModal').hidden = true;
-  markTheme();
-  renderSettings();
-  $('settingsModal').hidden = false;
-}
-$('settingsBtn').onclick = openSettings;
-$('openSettingsBtn').onclick = openSettings;
-
 $('customEmoji').onfocus = e => e.target.select();   // новый эмодзи сразу заменит старый
 $('customEmoji').oninput = e => showEmojiError(emojiError(e.target.value));
 $('customForm').onsubmit = ev => {
@@ -1001,6 +1278,40 @@ $('customForm').onsubmit = ev => {
   changeEmoji(value);
 };
 $('eraseBtn').onclick = () => changeEmoji('');
+
+/* ================= Настройки: тема и акцент ================= */
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#ffffff' : '#0f1117';
+  try { localStorage.setItem('wibe-theme', theme); } catch (e) { /* хранилище недоступно */ }
+  markSettings();
+}
+// название, цвет кружка
+const ACCENTS = { violet: ['Фиолетовый', '#7c5cff'], blue: ['Голубой', '#1d8fe0'], green: ['Зелёный', '#17956a'],
+                  pink: ['Розовый', '#e0448c'], orange: ['Оранжевый', '#e0700f'], red: ['Красный', '#dc3d42'] };
+function setAccent(name) {
+  document.documentElement.dataset.accent = name;
+  try { localStorage.setItem('wibe-accent', name); } catch (e) { /* хранилище недоступно */ }
+  markSettings();
+}
+function markSettings() {
+  const { theme, accent } = document.documentElement.dataset;
+  document.querySelectorAll('[data-set-theme]').forEach(b => b.setAttribute('aria-pressed', b.dataset.setTheme === theme));
+  document.querySelectorAll('[data-accent-name]').forEach(b => b.setAttribute('aria-pressed', b.dataset.accentName === accent));
+}
+for (const [name, [title, color]] of Object.entries(ACCENTS)) {
+  const b = el('button');
+  b.type = 'button';
+  b.title = title;
+  b.setAttribute('aria-label', title);
+  b.dataset.accentName = name;
+  b.style.background = color;
+  b.onclick = () => setAccent(name);
+  $('swatches').append(b);
+}
+document.querySelectorAll('[data-set-theme]').forEach(b => b.onclick = () => setTheme(b.dataset.setTheme));
+$('themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+$('settingsBtn').onclick = () => { markSettings(); $('settingsModal').hidden = false; };
 
 /* ================= Новый чат ================= */
 let allUsers = [];
@@ -1088,6 +1399,7 @@ document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e
 // Раз в 30 секунд убираем с экрана сообщения старше 24 часов
 setInterval(() => {
   if (!me) return;
+  checkBlocked();
   $('messages').querySelectorAll('.msg').forEach(n => {
     if (Date.now() - n.dataset.time >= DAY_MS) { shownIds.delete(n.dataset.id); n.remove(); }
   });
@@ -1098,6 +1410,7 @@ setInterval(() => {
 // Вернулись во вкладку — подтягиваем пропущенное
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !me) return;
+  checkBlocked();
   loadChats();
   loadReaders();
   loadHistory();                   // заодно отметит чат прочитанным
