@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0f1117">
+<title>Wibe-Messenge</title>
+<script>
+// Выполняется до отрисовки страницы, поэтому тема не «мигает»
+(function () {
+  var theme = 'dark';
+  try { if (localStorage.getItem('wibe-theme') === 'light') theme = 'light'; } catch (e) {}
+  document.documentElement.dataset.theme = theme;
+  if (theme === 'light') document.querySelector('meta[name="theme-color"]').content = '#ffffff';
+})();
+</script>
+<style>
+/* ===== Цвета: тёмная тема (по умолчанию) ===== */
+:root,[data-theme="dark"]{
+  --page:#090a0f; --bg:#0f1117; --panel:#171a23; --panel-2:#1f2330; --field:#1f2330; --line:#2a2f3f;
+  --text:#eceef5; --muted:#8c92a6; --accent:#7c5cff; --accent-2:#9d6bff; --on-accent:#fff;
+  --selected:#2c2650; --other-bg:#1f2330; --other-text:#eceef5; --mine-text:#fff;
+  --author:#b7a6ff; --read:#b7a6ff; --badge:#5b8cff; --badge-glow:rgba(91,140,255,.65);
+  --danger:#ff5d6c; --ok:#3ecf8e; --overlay:rgba(0,0,0,.6); --shadow:#0008;
+  color-scheme:dark;
+}
+/* ===== Цвета: светлая тема ===== */
+[data-theme="light"]{
+  --page:#e4e6ee; --bg:#f3f4f8; --panel:#ffffff; --panel-2:#e9eaf2; --field:#f3f4f8; --line:#d9dce7;
+  --text:#171a26; --muted:#565c72; --accent:#6a45f5; --accent-2:#7d4ae8; --on-accent:#fff;
+  --selected:#e4ddff; --other-bg:#e3e5ed; --other-text:#171a26; --mine-text:#fff;
+  --author:#5330d6; --read:#5330d6; --badge:#2f6fed; --badge-glow:rgba(47,111,237,.3);
+  --danger:#c81e33; --ok:#0f7a50; --overlay:rgba(23,26,38,.4); --shadow:#171a2630;
+  color-scheme:light;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--page);color:var(--text);overflow:hidden;
+  font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+[hidden]{display:none!important}
+
+/* Приложение: на телефоне во весь экран, на компьютере колонка по центру */
+#app{position:relative;max-width:720px;height:100vh;height:100dvh;margin:0 auto;background:var(--bg);overflow:hidden}
+@media(min-width:760px){#app{border-inline:1px solid var(--line)}}
+
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;animation:fade .2s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+header{display:flex;align-items:center;gap:12px;background:var(--panel);border-bottom:1px solid var(--line);
+  padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+header h1{flex:1;min-width:0;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+
+/* ===== Кнопки и поля ===== */
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;transition:filter .15s,transform .1s,background .15s}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px}
+.btn{width:100%;padding:13px;border-radius:14px;font-weight:600;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--on-accent)}
+.btn:hover:not(:disabled){filter:brightness(1.1)}
+.btn.ghost{background:var(--panel-2);color:var(--text)}
+.btn.danger{background:transparent;border:1px solid var(--danger);color:var(--danger)}
+.icon{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:22px;background:var(--panel-2)}
+input,textarea{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--field);
+  border:1px solid var(--line);border-radius:14px;padding:12px 14px;transition:border-color .15s}
+input:focus,textarea:focus{border-color:var(--accent);outline:none}
+
+/* ===== Вход и регистрация ===== */
+#auth{overflow-y:auto;padding:24px}
+.auth-box{width:100%;max-width:360px;margin:auto;display:flex;flex-direction:column;gap:12px}
+.logo{text-align:center;font-size:28px;font-weight:800;margin-bottom:6px}
+.tabs{display:flex;background:var(--panel);border-radius:14px;padding:4px}
+.tabs button{flex:1;padding:9px;border-radius:11px;color:var(--muted)}
+.tabs button.active{background:var(--panel-2);color:var(--text)}
+#authForm{display:flex;flex-direction:column;gap:10px}
+.emoji-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.emoji-grid button{aspect-ratio:1;font-size:24px;border-radius:12px;background:var(--panel-2);border:2px solid transparent}
+.emoji-grid button.selected{border-color:var(--accent);background:var(--selected)}
+.label{font-size:13px;color:var(--muted)}
+
+/* ===== Списки (чаты и пользователи) ===== */
+.list{flex:1;overflow-y:auto;overscroll-behavior:contain}
+.item{width:100%;display:flex;align-items:center;gap:12px;padding:12px 14px;text-align:left}
+.item:hover{background:var(--panel)}
+.item.selected{background:var(--selected)}
+.avatar{width:46px;height:46px;flex:none;border-radius:50%;background:var(--panel-2);display:grid;place-items:center;font-size:24px}
+.info{flex:1;min-width:0}
+.info b,.info span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info span{font-size:14px;color:var(--muted)}
+.time{font-size:12px;color:var(--muted);align-self:flex-start}
+.empty{padding:48px 24px;text-align:center;color:var(--muted)}
+.bottom{padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+
+/* ===== Сообщения ===== */
+#messages{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px 10px;display:flex;flex-direction:column;gap:8px}
+/* прижимаем сообщения к низу, не ломая прокрутку */
+#messages>:first-child{margin-top:auto}
+.msg{display:flex;align-items:flex-end;gap:8px;max-width:85%;animation:fade .2s ease}
+.msg .avatar{width:32px;height:32px;font-size:18px}
+.msg.mine{align-self:flex-end;flex-direction:row-reverse}
+.bubble{min-width:0;padding:8px 12px 6px;background:var(--other-bg);color:var(--other-text);border-radius:18px 18px 18px 5px}
+.mine .bubble{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--mine-text);border-radius:18px 18px 5px 18px}
+.author{font-size:12px;font-weight:700;color:var(--author)}
+.text{white-space:pre-wrap;overflow-wrap:anywhere}
+.meta{font-size:11px;text-align:right;opacity:.6}
+/* колонка «пузырь + статус» у своих сообщений */
+.col{min-width:0;display:flex;flex-direction:column;align-items:flex-end}
+.status{font-size:11px;color:var(--muted);margin-top:3px;padding-right:4px;white-space:nowrap}
+.status.read{color:var(--read)}
+.msg.mine .avatar{margin-bottom:17px} /* аватар вровень с пузырём, а не со статусом */
+
+/* ===== Галочка верификации ===== */
+.name{display:flex;align-items:center;gap:5px;min-width:0}
+.name em{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.verified{width:1em;height:1em;flex:none;filter:drop-shadow(0 0 3px var(--badge-glow))}
+.verified circle{fill:var(--badge)}
+.info b.name,header h1 .name{display:flex}
+.profile-top b.name{justify-content:center}
+
+/* ===== «О себе» и карточка собеседника ===== */
+.peer{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border-radius:14px}
+.peer.clickable{cursor:pointer}
+.peer:focus-visible{outline:2px solid var(--accent-2)}
+.info .bio{font-size:12px;opacity:.75}
+#bioInput{resize:none}
+.bio-text{white-space:pre-wrap;overflow-wrap:anywhere;text-align:center}
+.modal>*{flex-shrink:0}
+.modal>.list{flex-shrink:1}
+
+.composer{display:flex;align-items:flex-end;gap:8px;background:var(--panel);border-top:1px solid var(--line);
+  padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+.composer textarea{resize:none;max-height:130px;border-radius:21px;padding:9px 16px}
+.composer .icon{background:var(--accent);color:var(--on-accent)}
+
+/* ===== Модальные окна ===== */
+.overlay{position:absolute;inset:0;z-index:10;background:var(--overlay);display:flex;align-items:flex-end;justify-content:center;animation:fadein .2s}
+@keyframes fadein{from{opacity:0}}
+.modal{width:100%;max-width:480px;max-height:90%;display:flex;flex-direction:column;gap:12px;overflow-y:auto;
+  background:var(--panel);border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));animation:up .25s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media(min-width:600px){.overlay{align-items:center}.modal{border-radius:22px}}
+.modal-head{display:flex;align-items:center;justify-content:space-between}
+.modal .list{min-height:140px;margin:0 -16px}
+.profile-top{text-align:center}
+.profile-top .avatar{width:88px;height:88px;font-size:46px;margin:0 auto 8px}
+.profile-top span{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+
+/* ===== Спиннер и всплывающие уведомления ===== */
+.spinner{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;margin:32px auto;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+#toasts{position:absolute;z-index:20;left:12px;right:12px;top:calc(70px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{background:var(--panel-2);border-left:4px solid var(--danger);border-radius:12px;padding:11px 14px;box-shadow:0 8px 24px var(--shadow);animation:fade .2s}
+.toast.ok{border-color:var(--ok)}
+/* ===== Настройки ===== */
+.svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.avatar .svg{width:58%;height:58%;color:var(--muted)}
+.icon .svg{color:var(--text)}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.themes button,.row-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:14px;
+  background:var(--panel-2);border:2px solid transparent}
+.themes button[aria-pressed="true"]{border-color:var(--accent);background:var(--selected)}
+.current{display:flex;justify-content:center}
+.current .avatar{width:72px;height:72px;font-size:38px}
+.palette{max-height:230px;overflow-y:auto;border:1px solid var(--line);border-radius:14px;padding:8px;
+  display:flex;flex-direction:column;gap:6px}
+.palette .emoji-grid{flex-shrink:0}
+.custom{display:flex;gap:8px}
+.custom input{flex:1;min-width:0;text-align:center;font-size:22px}
+.custom input::placeholder{font-size:16px}
+.custom .btn{width:auto;padding-inline:16px}
+.error{color:var(--danger);font-size:13px}
+.row-btn{width:100%}
+
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}.spinner{animation-duration:1.5s!important;animation-iteration-count:infinite}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Начальная загрузка -->
+  <section class="screen" id="splash"><div class="spinner" style="margin:auto"></div></section>
+
+  <!-- Вход / регистрация -->
+  <section class="screen" id="auth" hidden>
+    <div class="auth-box">
+      <div class="logo">💬 Wibe-Messenge</div>
+      <div class="tabs">
+        <button type="button" id="tabLogin" class="active">Вход</button>
+        <button type="button" id="tabSignup">Регистрация</button>
+      </div>
+      <form id="authForm">
+        <input id="email" type="email" placeholder="Email" autocomplete="email" required>
+        <input id="password" type="password" placeholder="Пароль (от 6 символов)" autocomplete="current-password" minlength="6" required>
+        <div id="signupFields" hidden style="display:flex;flex-direction:column;gap:10px">
+          <input id="username" placeholder="Имя пользователя" autocomplete="username" maxlength="32">
+          <div class="label">Выберите аватар</div>
+          <div class="emoji-grid" id="signupEmojis"></div>
+        </div>
+        <button class="btn" id="authBtn">Войти</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Список чатов -->
+  <section class="screen" id="home" hidden>
+    <header>
+      <h1>Wibe-Messenge</h1>
+      <button class="icon" id="settingsBtn" aria-label="Настройки"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+      <button class="icon" id="profileBtn" aria-label="Профиль">😎</button>
+    </header>
+    <div class="list" id="chatList"></div>
+    <div class="bottom"><button class="btn" id="newChatBtn">＋ Новый чат</button></div>
+  </section>
+
+  <!-- Открытый чат -->
+  <section class="screen" id="chat" hidden>
+    <header>
+      <button class="icon" id="backBtn" aria-label="Назад">←</button>
+      <div class="peer" id="peerBtn">
+        <div class="avatar" id="chatAvatar"></div>
+        <h1><span id="chatTitle"></span><small id="chatSub"></small></h1>
+      </div>
+    </header>
+    <div id="messages"></div>
+    <div class="composer">
+      <textarea id="msgInput" rows="1" placeholder="Сообщение" maxlength="4000"></textarea>
+      <button class="icon" id="sendBtn" aria-label="Отправить">➤</button>
+    </div>
+  </section>
+
+  <!-- Профиль -->
+  <div class="overlay" id="profileModal" hidden>
+    <div class="modal">
+      <div class="modal-head"><b>Профиль</b><button class="icon" data-close aria-label="Закрыть">✕</button></div>
+      <div class="profile-top">
+        <div class="avatar" id="myAvatar"></div>
+        <b id="myName"></b><span id="myEmail"></span>
+      </div>
+      <label class="label" for="bioInput">О себе</label>
+      <textarea id="bioInput" rows="3" maxlength="200" placeholder="Расскажите о себе"></textarea>
+      <button class="btn" id="saveBioBtn">Сохранить</button>
+      <div class="emoji-grid" id="profileEmojis"></div>
+      <button class="row-btn" id="openSettingsBtn"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Настройки</button>
+      <button class="btn danger" id="logoutBtn">Выйти</button>
+    </div>
+  </div>
+
+  <!-- Настройки -->
+  <div class="overlay" id="settingsModal" hidden>
+    <div class="modal">
+      <div class="modal-head"><b>Настройки</b><button class="icon" data-close aria-label="Закрыть">✕</button></div>
+
+      <div class="label">Тема</div>
+      <div class="themes">
+        <button type="button" data-set-theme="dark">
+          <svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/></svg>
+          Тёмная
+        </button>
+        <button type="button" data-set-theme="light">
+          <svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19"/></svg>
+          Светлая
+        </button>
+      </div>
+
+      <div class="label">Аватар (эмодзи)</div>
+      <div class="current"><div class="avatar" id="settingsAvatar"></div></div>
+      <div class="emoji-grid" id="quickEmojis"></div>
+
+      <div class="label">Все эмодзи</div>
+      <div class="palette" id="palette"></div>
+
+      <label class="label" for="customEmoji">Свой эмодзи</label>
+      <form class="custom" id="customForm" novalidate>
+        <input id="customEmoji" placeholder="Вставьте эмодзи" autocomplete="off">
+        <button class="btn" id="customSave">Сохранить</button>
+      </form>
+      <div class="error" id="emojiError" role="alert" hidden></div>
+      <button type="button" class="row-btn" id="eraseBtn">
+        <svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+        Стереть эмодзи
+      </button>
+    </div>
+  </div>
+
+  <!-- Карточка собеседника -->
+  <div class="overlay" id="peerModal" hidden>
+    <div class="modal">
+      <div class="modal-head"><b>О собеседнике</b><button class="icon" data-close aria-label="Закрыть">✕</button></div>
+      <div class="profile-top">
+        <div class="avatar" id="peerAvatar"></div>
+        <b id="peerName"></b>
+      </div>
+      <div class="bio-text" id="peerBio"></div>
+    </div>
+  </div>
+
+  <!-- Новый чат -->
+  <div class="overlay" id="newChatModal" hidden>
+    <div class="modal">
+      <div class="modal-head"><b>Новый чат</b><button class="icon" data-close aria-label="Закрыть">✕</button></div>
+      <input id="userSearch" placeholder="Поиск по имени">
+      <div class="label">Один человек — личный чат, несколько — группа</div>
+      <input id="groupTitle" placeholder="Название группы" maxlength="60" hidden>
+      <div class="list" id="userList"></div>
+      <button class="btn" id="createBtn" disabled>Создать чат</button>
+    </div>
+  </div>
+
+  <div id="toasts" aria-live="polite"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+'use strict';
+
+/* ================= Настройки ================= */
+const SUPABASE_URL = 'https://xhvfxxdgkakzwvfdquyi.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_mB7Hn4AQm5LlOjwjEmysJg_q2_JAv0y'; // публичный ключ, защита — через RLS
+const DAY_MS = 24 * 60 * 60 * 1000; // срок жизни сообщения
+const EMOJIS = ['😎','😀','😂','🥳','😍','🤓','🤠','😇','🤖','👻','👽','💀','🐱','🐶','🦊','🐼','🐸','🦁',
+                '🐵','🦄','🐙','🐧','🔥','⚡','🌈','⭐','🍕','🚀','🎮','🎧'];
+
+const $ = id => document.getElementById(id);
+
+/* Если CDN не загрузился, говорим об этом прямо */
+if (!window.supabase) {
+  $('splash').innerHTML = '<div class="empty">Не удалось загрузить библиотеку Supabase.<br>Проверьте интернет и обновите страницу.</div>';
+  throw new Error('supabase-js не загружен');
+}
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+/* ================= Состояние ================= */
+let me = null;               // пользователь из Supabase Auth
+let myProfile = null;        // строка из profiles
+let profiles = new Map();    // id -> профиль (кэш)
+let chats = [];              // мои чаты
+let current = null;          // открытый чат
+let chatChannel = null;      // realtime-канал открытого чата
+let readChannel = null;      // realtime-канал статусов прочтения
+let readers = new Map();     // участники открытого чата: user_id -> время прочтения (мс)
+let listChannel = null;      // realtime-канал для обновления списка
+let channelNo = 0;           // чтобы имена каналов не повторялись
+let shownIds = new Set();    // id показанных сообщений (защита от дублей)
+let selected = new Set();    // выбранные пользователи в окне нового чата
+let signupMode = false;
+let signupEmoji = '😎';
+
+/* ================= Вспомогательные функции ================= */
+// Создание элемента. Текст вставляется через textContent, поэтому XSS невозможен
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+// Имя + галочка, если профиль подтверждён (is_verified === true)
+function setName(node, text, profile) {
+  node.classList.add('name');
+  node.replaceChildren(el('em', '', text));
+  if (profile?.is_verified === true) {
+    // разметка постоянная, пользовательских данных в ней нет
+    node.insertAdjacentHTML('beforeend',
+      '<svg class="verified" viewBox="0 0 24 24" role="img" aria-label="Подтверждённый аккаунт">' +
+      '<circle cx="12" cy="12" r="11"/>' +
+      '<path d="M7 12.4l3.3 3.3L17 9" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+  }
+  return node;
+}
+// Аватар: эмодзи, а если он стёрт ('') — силуэт пользователя
+function setAvatar(node, emoji) {
+  if (emoji) { node.textContent = emoji; return node; }
+  node.innerHTML = '<svg class="svg" viewBox="0 0 24 24" role="img" aria-label="Без аватара">' +
+    '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/></svg>';
+  return node;
+}
+const avatar = emoji => setAvatar(el('div', 'avatar'), emoji);
+function toast(text, ok) {
+  const t = el('div', 'toast' + (ok ? ' ok' : ''), text);
+  $('toasts').append(t);
+  setTimeout(() => t.remove(), 4500);
+}
+// Перевод частых ошибок на русский
+function errText(e) {
+  const m = (e && e.message) || String(e);
+  if (/invalid login credentials/i.test(m)) return 'Неверный email или пароль';
+  if (/already registered/i.test(m)) return 'Этот email уже зарегистрирован';
+  if (/database error saving new user/i.test(m)) return 'Не удалось создать профиль. Возможно, это имя уже занято';
+  if (/password should be/i.test(m)) return 'Пароль слишком короткий';
+  if (/rate limit|too many/i.test(m)) return 'Слишком много попыток, подождите немного';
+  if (/fetch|network/i.test(m)) return 'Нет соединения с сервером';
+  return 'Ошибка: ' + m;
+}
+const cutoff = () => new Date(Date.now() - DAY_MS).toISOString();
+const isFresh = m => Date.now() - new Date(m.created_at).getTime() < DAY_MS;
+const timeStr = iso => new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+const profileOf = id => profiles.get(id) || { username: 'Пользователь', avatar_emoji: '👤' };
+
+function show(screen) {
+  ['splash', 'auth', 'home', 'chat'].forEach(id => $(id).hidden = id !== screen);
+}
+function fillEmojiGrid(box, active, onPick) {
+  box.replaceChildren(...EMOJIS.map(e => {
+    const b = el('button', e === active ? 'selected' : '', e);
+    b.type = 'button';
+    b.onclick = () => onPick(e);
+    return b;
+  }));
+}
+
+/* ================= Вход и регистрация ================= */
+function setMode(signup) {
+  signupMode = signup;
+  $('tabLogin').classList.toggle('active', !signup);
+  $('tabSignup').classList.toggle('active', signup);
+  $('signupFields').hidden = !signup;
+  $('username').required = signup;
+  $('password').autocomplete = signup ? 'new-password' : 'current-password';
+  $('authBtn').textContent = signup ? 'Создать аккаунт' : 'Войти';
+}
+$('tabLogin').onclick = () => setMode(false);
+$('tabSignup').onclick = () => setMode(true);
+
+function renderSignupEmojis() {
+  fillEmojiGrid($('signupEmojis'), signupEmoji, e => { signupEmoji = e; renderSignupEmojis(); });
+}
+renderSignupEmojis();
+
+$('authForm').onsubmit = async ev => {
+  ev.preventDefault();
+  const email = $('email').value.trim();
+  const password = $('password').value;
+  const username = $('username').value.trim();
+  if (signupMode && username.length < 2) return toast('Имя должно быть не короче 2 символов');
+
+  const btn = $('authBtn');
+  btn.disabled = true;
+  btn.textContent = 'Подождите…';
+  try {
+    const { error } = signupMode
+      ? await sb.auth.signUp({ email, password, options: { data: { username, avatar_emoji: signupEmoji } } })
+      : await sb.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    // Дальше всё сделает onAuthStateChange
+  } catch (e) {
+    toast(errText(e));
+  } finally {
+    btn.disabled = false;
+    setMode(signupMode);
+  }
+};
+
+/* ================= Сессия ================= */
+async function handleSession(session) {
+  if (!session) {                       // вышли из аккаунта
+    me = myProfile = null;
+    chats = []; profiles.clear();
+    closeChat();
+    if (listChannel) { sb.removeChannel(listChannel); listChannel = null; }
+    document.querySelectorAll('.overlay').forEach(o => o.hidden = true);
+    $('password').value = '';
+    show('auth');
+    return;
+  }
+  if (me && me.id === session.user.id) return; // этот пользователь уже загружен
+  me = session.user;
+  show('home');
+  $('chatList').replaceChildren(el('div', 'spinner'));
+  await loadMyProfile();
+  subscribeList();
+  await loadChats();
+}
+
+async function loadMyProfile() {
+  const { data, error } = await sb.from('profiles').select('*').eq('id', me.id).maybeSingle();
+  if (error) toast(errText(error));
+  myProfile = data || { id: me.id, username: me.user_metadata?.username || 'Я', avatar_emoji: '😎' };
+  profiles.set(me.id, myProfile);
+  setAvatar($('profileBtn'), myProfile.avatar_emoji);
+}
+
+/* ================= Список чатов ================= */
+let loadingChats = null;
+let reloadQueued = false;
+// Несколько одновременных запросов на обновление объединяются в один повторный
+function loadChats() {
+  if (loadingChats) { reloadQueued = true; return loadingChats; }
+  loadingChats = (async () => {
+    do { reloadQueued = false; await fetchChats(); } while (reloadQueued);
+    loadingChats = null;
+  })();
+  return loadingChats;
+}
+
+async function fetchChats() {
+  if (!me) return;
+  const uid = me.id;
+  try {
+    // 1) в каких чатах я состою
+    const mine = await sb.from('chat_participants').select('chat_id').eq('user_id', uid);
+    if (mine.error) throw mine.error;
+    const ids = mine.data.map(r => r.chat_id);
+    let result = [];
+
+    if (ids.length) {
+      // 2) сами чаты, их участники и свежие сообщения (для превью)
+      const [c, p, m] = await Promise.all([
+        sb.from('chats').select('*').in('id', ids),
+        sb.from('chat_participants').select('chat_id,user_id').in('chat_id', ids),
+        sb.from('messages').select('*').in('chat_id', ids).gte('created_at', cutoff())
+          .order('created_at', { ascending: false }).limit(500)
+      ]);
+      const failed = c.error || p.error || m.error;
+      if (failed) throw failed;
+
+      // 3) профили всех участников
+      const userIds = [...new Set(p.data.map(r => r.user_id))];
+      const pr = await sb.from('profiles').select('*').in('id', userIds);
+      if (pr.error) throw pr.error;
+      pr.data.forEach(x => profiles.set(x.id, x));
+
+      result = c.data.map(chat => ({
+        ...chat,
+        members: p.data.filter(r => r.chat_id === chat.id).map(r => r.user_id),
+        last: m.data.find(x => x.chat_id === chat.id) || null
+      }));
+    }
+    if (!me || me.id !== uid) return; // пока грузили, пользователь сменился
+    chats = result;
+    renderChats();
+  } catch (e) {
+    toast(errText(e));
+    if (!chats.length) {
+      const box = el('div', 'empty', 'Не удалось загрузить чаты');
+      const retry = el('button', 'btn ghost', 'Повторить');
+      retry.style.marginTop = '16px';
+      retry.onclick = () => loadChats();
+      box.append(retry);
+      $('chatList').replaceChildren(box);
+    }
+  }
+}
+
+// Название и эмодзи чата: для личного — собеседник, для группы — название
+function chatView(chat) {
+  if (chat.is_group) return { title: chat.title || 'Группа', emoji: '👥', sub: 'Участников: ' + chat.members.length };
+  const other = chat.members.find(id => id !== me.id);
+  const p = profileOf(other || me.id);
+  return { title: p.username, emoji: p.avatar_emoji, sub: 'Личный чат', profile: p };
+}
+
+function renderChats() {
+  if (!me) return;
+  if (!chats.length) {
+    $('chatList').replaceChildren(el('div', 'empty', 'Пока нет чатов. Нажмите «Новый чат», чтобы начать общение.'));
+    return;
+  }
+  const stamp = c => new Date((c.last && isFresh(c.last) ? c.last.created_at : c.created_at) || 0).getTime();
+  $('chatList').replaceChildren(...[...chats].sort((a, b) => stamp(b) - stamp(a)).map(chat => {
+    const view = chatView(chat);
+    const last = chat.last && isFresh(chat.last) ? chat.last : null;
+    let preview = 'Нет сообщений за 24 часа';
+    if (last) {
+      const who = last.sender_id === me.id ? 'Вы: ' : chat.is_group ? profileOf(last.sender_id).username + ': ' : '';
+      preview = who + last.content;
+    }
+    const row = el('button', 'item');
+    const info = el('div', 'info');
+    info.append(setName(el('b'), view.title, view.profile), el('span', '', preview));
+    const bio = chat.is_group ? '' : profileOf(chat.members.find(id => id !== me.id)).bio;
+    if (bio) info.append(el('span', 'bio', bio));
+    row.append(avatar(view.emoji), info);
+    if (last) row.append(el('div', 'time', timeStr(last.created_at)));
+    row.onclick = () => openChat(chat);
+    return row;
+  }));
+}
+
+// Общая подписка: обновляет превью и показывает новые чаты (RLS отдаёт только мои)
+function subscribeList() {
+  if (listChannel) sb.removeChannel(listChannel);
+  listChannel = sb.channel('list-' + (++channelNo))
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, ({ new: msg }) => {
+      const chat = chats.find(c => c.id === msg.chat_id);
+      if (!chat) return loadChats();
+      chat.last = msg;
+      renderChats();
+    })
+    .subscribe();
+}
+
+/* ================= Открытый чат ================= */
+function renderHeader(chat) {
+  const view = chatView(chat);
+  setAvatar($('chatAvatar'), view.emoji);
+  setName($('chatTitle'), view.title, view.profile);
+  $('chatSub').textContent = view.sub;
+}
+
+function openChat(chat) {
+  closeChat();
+  current = chat;
+  renderHeader(chat);
+  $('messages').replaceChildren(el('div', 'spinner'));
+  $('peerBtn').classList.toggle('clickable', !chat.is_group);
+  if (chat.is_group) { $('peerBtn').removeAttribute('role'); $('peerBtn').removeAttribute('tabindex'); }
+  else { $('peerBtn').setAttribute('role', 'button'); $('peerBtn').tabIndex = 0; }
+  show('chat');
+  history.pushState({ chat: true }, ''); // чтобы кнопка «назад» на телефоне закрывала чат
+
+  // Подписка на новые сообщения только этого чата
+  chatChannel = sb.channel(`chat-${chat.id}-${++channelNo}`)
+    .on('postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'messages', filter: `chat_id=eq.${chat.id}` },
+        ({ new: msg }) => addMessage(msg))
+    .subscribe(status => {
+      // после подключения (и переподключения) догружаем то, что могли пропустить
+      if (status === 'SUBSCRIBED') loadHistory();
+    });
+
+  // отдельный канал: кто и когда прочитал этот чат
+  readChannel = sb.channel(`read-${chat.id}-${++channelNo}`)
+    .on('postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'chat_participants', filter: `chat_id=eq.${chat.id}` },
+        ({ new: row }) => {
+          if (current !== chat) return;
+          setRead(row.user_id, row.last_read_at);
+          renderStatuses();
+        })
+    .subscribe(status => {
+      if (status === 'SUBSCRIBED') loadReaders();
+    });
+
+  loadReaders();
+  loadHistory();
+  if (matchMedia('(pointer:fine)').matches) $('msgInput').focus();
+}
+
+// Отписываемся и очищаем экран чата
+function closeChat() {
+  if (chatChannel) { sb.removeChannel(chatChannel); chatChannel = null; }
+  if (readChannel) { sb.removeChannel(readChannel); readChannel = null; }
+  current = null;
+  readers = new Map();
+  $('peerModal').hidden = true;
+  shownIds = new Set();
+  $('messages').replaceChildren();
+  $('msgInput').value = '';
+  autoGrow();
+}
+
+async function loadHistory() {
+  const chat = current;
+  if (!chat) return;
+  // берём последние 500 за сутки и разворачиваем: получается порядок по возрастанию
+  const { data, error } = await sb.from('messages').select('*')
+    .eq('chat_id', chat.id).gte('created_at', cutoff())
+    .order('created_at', { ascending: false }).limit(500);
+  if (current !== chat) return; // пока грузили, открыли другой чат
+  $('messages').querySelector('.spinner')?.remove();
+  if (error) {
+    toast(errText(error));
+  } else {
+    data.reverse().forEach(addMessage);
+    markRead();
+  }
+  updateEmpty();
+}
+
+function updateEmpty() {
+  const box = $('messages');
+  const note = box.querySelector('.empty');
+  if (!shownIds.size && !note && !box.querySelector('.spinner')) {
+    box.append(el('div', 'empty', 'Здесь пока пусто. Сообщения живут 24 часа.'));
+  } else if (shownIds.size && note) note.remove();
+}
+
+function addMessage(msg) {
+  if (!current || msg.chat_id !== current.id || shownIds.has(msg.id) || !isFresh(msg)) return;
+  shownIds.add(msg.id);
+
+  const box = $('messages');
+  box.querySelector('.spinner')?.remove();
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+  const mine = msg.sender_id === me.id;
+  const author = profileOf(msg.sender_id);
+
+  const row = el('div', 'msg' + (mine ? ' mine' : ''));
+  row.dataset.id = msg.id;
+  row.dataset.sender = msg.sender_id;
+  row.dataset.time = new Date(msg.created_at).getTime();
+  const bubble = el('div', 'bubble');
+  if (current.is_group && !mine) bubble.append(setName(el('div', 'author'), author.username, author));
+  bubble.append(el('div', 'text', msg.content), el('div', 'meta', timeStr(msg.created_at)));
+  let body = bubble;
+  if (mine) {                      // под своим пузырём — статус прочтения
+    body = el('div', 'col');
+    const status = el('div', 'status');
+    paintStatus(status, +row.dataset.time);
+    body.append(bubble, status);
+  }
+  row.append(avatar(author.avatar_emoji), body);
+
+  // вставляем по времени, даже если сообщения пришли не по порядку
+  const next = [...box.querySelectorAll('.msg')].find(n => +n.dataset.time > +row.dataset.time);
+  box.insertBefore(row, next || null);
+  updateEmpty();
+  if (nearBottom || mine) box.scrollTop = box.scrollHeight;
+
+  if (!mine) markRead();           // пришло чужое сообщение в открытый чат
+
+  // если автора нет в кэше, подгружаем профиль и обновляем пузыри
+  if (!profiles.has(msg.sender_id)) fetchProfile(msg.sender_id);
+}
+
+async function fetchProfile(id) {
+  const { data } = await sb.from('profiles').select('*').eq('id', id).maybeSingle();
+  if (!data) return;
+  profiles.set(id, data);
+  refreshAuthor(data);
+}
+
+// Перерисовать аватар, имя и галочку у сообщений одного отправителя
+function refreshAuthor(p) {
+  $('messages').querySelectorAll(`.msg[data-sender="${p.id}"]`).forEach(row => {
+    setAvatar(row.querySelector('.avatar'), p.avatar_emoji);
+    const a = row.querySelector('.author');
+    if (a) setName(a, p.username, p);
+  });
+}
+
+/* ================= «Прочитано» ================= */
+// Запоминаем время прочтения; более старые данные не затирают новые
+function setRead(userId, iso) {
+  const time = iso ? new Date(iso).getTime() : 0;
+  readers.set(userId, Math.max(time, readers.get(userId) || 0));
+}
+
+// Участники открытого чата, их last_read_at и профили
+async function loadReaders() {
+  const chat = current;
+  if (!chat) return;
+  const { data, error } = await sb.from('chat_participants').select('user_id,last_read_at').eq('chat_id', chat.id);
+  if (current !== chat) return;
+  if (error) return toast(errText(error));
+  data.forEach(r => setRead(r.user_id, r.last_read_at));
+  renderStatuses();
+
+  const pr = await sb.from('profiles').select('*').in('id', data.map(r => r.user_id));
+  if (current !== chat || pr.error) return;
+  pr.data.forEach(p => { profiles.set(p.id, p); refreshAuthor(p); });
+  renderHeader(chat);
+}
+
+function paintStatus(node, sentAt) {
+  const others = [...readers].filter(([id]) => id !== me.id);
+  const count = others.filter(([, readAt]) => readAt >= sentAt).length;
+  let text = '✓ Отправлено';
+  if (count && count === others.length) text = '✓✓ Прочитано';
+  else if (count && current.is_group) text = `✓ Прочитано (${count}/${others.length})`;
+  node.textContent = text;
+  node.classList.toggle('read', count > 0);
+}
+
+function renderStatuses() {
+  $('messages').querySelectorAll('.msg.mine').forEach(row => {
+    paintStatus(row.querySelector('.status'), +row.dataset.time);
+  });
+}
+
+// Отмечаем чат прочитанным. Несколько вызовов подряд объединяются в один запрос
+let readTimer = null;
+function markRead() {
+  clearTimeout(readTimer);
+  const chat = current;
+  if (!chat) return;
+  readTimer = setTimeout(async () => {
+    if (current !== chat || document.visibilityState !== 'visible') return;
+    // Если часы устройства отстают, берём время не раньше последнего сообщения
+    const times = [...$('messages').querySelectorAll('.msg')].map(n => +n.dataset.time + 1);
+    const { error } = await sb.from('chat_participants')
+      .update({ last_read_at: new Date(Math.max(Date.now(), ...times)).toISOString() })
+      .eq('chat_id', chat.id)
+      .eq('user_id', me.id);
+    if (error) console.warn('Не удалось отметить прочтение:', error.message);
+  }, 250);
+}
+
+/* ================= Карточка собеседника ================= */
+function renderPeer(p) {
+  setAvatar($('peerAvatar'), p.avatar_emoji);
+  setName($('peerName'), p.username, p);
+  $('peerBio').textContent = p.bio || 'Пока ничего не рассказал о себе';
+}
+async function openPeer() {
+  const chat = current;
+  if (!chat || chat.is_group) return;
+  const id = chat.members.find(x => x !== me.id);
+  if (!id) return;
+  renderPeer(profileOf(id));
+  $('peerModal').hidden = false;
+  // подтягиваем свежие данные: собеседник мог изменить профиль
+  const { data } = await sb.from('profiles').select('*').eq('id', id).maybeSingle();
+  if (!data || current !== chat) return;
+  profiles.set(id, data);
+  renderPeer(data);
+  renderHeader(chat);
+}
+$('peerBtn').onclick = openPeer;
+$('peerBtn').onkeydown = e => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPeer(); }
+};
+
+/* ================= Отправка ================= */
+let sending = false;
+async function sendMessage() {
+  const input = $('msgInput');
+  const content = input.value.trim();
+  const chat = current;
+  if (!content || !chat || sending) return;
+  sending = true;
+  $('sendBtn').disabled = true;
+  input.value = '';
+  autoGrow();
+  try {
+    const { data, error } = await sb.from('messages')
+      .insert({ chat_id: chat.id, sender_id: me.id, content })
+      .select().single();
+    if (error) throw error;
+    addMessage(data);          // дубль из realtime отсеется по id
+    chat.last = data;
+    renderChats();
+  } catch (e) {
+    toast(errText(e));
+    if (current === chat && !input.value) { input.value = content; autoGrow(); } // возвращаем текст
+  } finally {
+    sending = false;
+    $('sendBtn').disabled = false;
+  }
+}
+
+// Поле ввода растёт вместе с текстом
+function autoGrow() {
+  const t = $('msgInput');
+  t.style.height = 'auto';
+  if (t.value) t.style.height = t.scrollHeight + 2 + 'px';
+}
+$('msgInput').addEventListener('input', autoGrow);
+$('msgInput').addEventListener('keydown', e => {
+  // На телефоне Enter переносит строку, на компьютере — отправляет
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer:coarse)').matches) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+$('sendBtn').addEventListener('pointerdown', e => e.preventDefault()); // клавиатура не закрывается
+$('sendBtn').onclick = sendMessage;
+
+$('backBtn').onclick = () => history.back();
+window.addEventListener('popstate', () => {
+  if (!me) return;
+  closeChat();
+  show('home');
+  renderChats();
+});
+
+/* ================= Профиль ================= */
+function renderProfile() {
+  setAvatar($('myAvatar'), myProfile.avatar_emoji);
+  setName($('myName'), myProfile.username, myProfile);
+  $('myEmail').textContent = me.email;
+  fillEmojiGrid($('profileEmojis'), myProfile.avatar_emoji, changeEmoji);
+}
+// Сохраняет аватар ('' = без эмодзи) и обновляет его во всём интерфейсе
+let savingEmoji = false;
+async function changeEmoji(emoji) {
+  if (savingEmoji) return;
+  savingEmoji = true;
+  const { data, error } = await sb.from('profiles').update({ avatar_emoji: emoji }).eq('id', me.id).select().single();
+  savingEmoji = false;
+  if (error) return toast(errText(error));
+  myProfile = data;
+  profiles.set(me.id, data);
+  setAvatar($('profileBtn'), data.avatar_emoji);
+  refreshAuthor(data);                  // мои сообщения в открытом чате
+  if (current) renderHeader(current);
+  renderChats();
+  renderProfile();
+  renderSettings();
+  toast('Сохранено', true);
+}
+
+$('saveBioBtn').onclick = async () => {
+  const btn = $('saveBioBtn');
+  const bio = $('bioInput').value.trim();
+  btn.disabled = true;
+  btn.textContent = 'Сохраняем…';
+  const { data, error } = await sb.from('profiles').update({ bio }).eq('id', me.id).select().single();
+  btn.disabled = false;
+  btn.textContent = 'Сохранить';
+  if (error) return toast(errText(error));
+  myProfile = data;
+  profiles.set(me.id, data);
+  $('bioInput').value = data.bio || '';
+  toast('Сохранено', true);
+};
+$('profileBtn').onclick = async () => {
+  if (!myProfile) return;
+  await loadMyProfile();           // bio могли изменить с другого устройства
+  $('bioInput').value = myProfile.bio || '';
+  renderProfile();
+  $('profileModal').hidden = false;
+};
+$('logoutBtn').onclick = async () => {
+  $('logoutBtn').disabled = true;
+  const { error } = await sb.auth.signOut();
+  if (error) toast(errText(error));
+  $('logoutBtn').disabled = false;
+};
+
+/* ================= Настройки: тема ================= */
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#ffffff' : '#0f1117';
+  try { localStorage.setItem('wibe-theme', theme); } catch (e) { /* хранилище недоступно */ }
+  markTheme();
+}
+function markTheme() {
+  const theme = document.documentElement.dataset.theme;
+  document.querySelectorAll('[data-set-theme]').forEach(b => b.setAttribute('aria-pressed', b.dataset.setTheme === theme));
+}
+document.querySelectorAll('[data-set-theme]').forEach(b => b.onclick = () => setTheme(b.dataset.setTheme));
+
+/* ================= Настройки: аватар ================= */
+// Расширенная палитра по категориям
+const PALETTE = {
+  'Лица': '😃 😄 😁 😆 😅 🤣 🙂 🙃 😉 😊 🥰 😘 😋 😜 🤪 🤗 🤭 🤫 🤔 🤐 😏 😌 😴 🤯 🥶 🥵 😱 😭 😤 🤬 🥺',
+  'Животные': '🐭 🐹 🐰 🐻 🐨 🐯 🐮 🐷 🐔 🐤 🦆 🦅 🦉 🦇 🐺 🐗 🐴 🐝 🦋 🐌 🐞 🐢 🐍 🦖 🐬 🐳',
+  'Еда': '🍏 🍎 🍌 🍉 🍇 🍓 🍒 🍑 🥑 🌽 🍔 🍟 🌭 🍿 🍣 🍩 🍪 🎂 🍫 🍭 ☕ 🍵',
+  'Занятия': '⚽ 🏀 🏈 🎾 🏐 🎱 🏓 🥊 🎯 🎲 🧩 🎨 🎬 🎤 🎸 🎹 🏆',
+  'Разное': '🚗 ✈️ 🛸 ⛵ 🏠 🏝️ 🌙 ☀️ ❄️ 🌊 🌸 🌵 🍀 💎 👑 🎁 💡 📚 💻 📱 ❤️ 💜 💯 ✨'
+};
+
+// Один эмодзи (в том числе составной, с цветом кожи) или флаг
+const ONE_EMOJI = /^(?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?[\u{E0020}-\u{E007F}]*(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?)*)$/u;
+
+// Возвращает текст ошибки или пустую строку, если значение подходит
+function emojiError(value) {
+  if (value === '' || (ONE_EMOJI.test(value) && !/[©®™]/.test(value))) return '';
+  // только эмодзи, но несколько штук
+  if (/^[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\uFE0F\u200D]+$/u.test(value) && !/[©®™]/.test(value)) {
+    return 'Выберите только один эмодзи';
+  }
+  return 'Можно использовать только эмодзи, буквы и цифры нельзя';
+}
+function showEmojiError(text) {
+  $('emojiError').textContent = text;
+  $('emojiError').hidden = !text;
+}
+
+// Обновляет текущий аватар и подсветку в сетках
+function renderSettings() {
+  if (!myProfile) return;
+  const active = myProfile.avatar_emoji;
+  setAvatar($('settingsAvatar'), active);
+  fillEmojiGrid($('quickEmojis'), active, changeEmoji);
+  $('palette').querySelectorAll('button').forEach(b => b.classList.toggle('selected', b.textContent === active));
+  $('customEmoji').value = active;
+  $('eraseBtn').disabled = !active;
+  showEmojiError('');
+}
+
+// Палитру строим один раз, чтобы прокрутка не сбивалась после выбора
+for (const [name, list] of Object.entries(PALETTE)) {
+  const grid = el('div', 'emoji-grid');
+  for (const e of list.split(' ')) {
+    const b = el('button', '', e);
+    b.type = 'button';
+    b.onclick = () => changeEmoji(e);
+    grid.append(b);
+  }
+  $('palette').append(el('div', 'label', name), grid);
+}
+
+function openSettings() {
+  if (!myProfile) return;
+  $('profileModal').hidden = true;
+  markTheme();
+  renderSettings();
+  $('settingsModal').hidden = false;
+}
+$('settingsBtn').onclick = openSettings;
+$('openSettingsBtn').onclick = openSettings;
+
+$('customEmoji').onfocus = e => e.target.select();   // новый эмодзи сразу заменит старый
+$('customEmoji').oninput = e => showEmojiError(emojiError(e.target.value));
+$('customForm').onsubmit = ev => {
+  ev.preventDefault();
+  const value = $('customEmoji').value;
+  const problem = emojiError(value);
+  if (problem) return showEmojiError(problem);      // неподходящее значение не сохраняем
+  changeEmoji(value);
+};
+$('eraseBtn').onclick = () => changeEmoji('');
+
+/* ================= Новый чат ================= */
+let allUsers = [];
+$('newChatBtn').onclick = async () => {
+  selected.clear();
+  allUsers = [];
+  $('userSearch').value = $('groupTitle').value = '';
+  updateCreateState();
+  $('userList').replaceChildren(el('div', 'spinner'));
+  $('newChatModal').hidden = false;
+
+  const { data, error } = await sb.from('profiles').select('*').neq('id', me.id).order('username').limit(1000);
+  if (error) {
+    toast(errText(error));
+    return $('userList').replaceChildren(el('div', 'empty', 'Не удалось загрузить пользователей'));
+  }
+  allUsers = data;
+  data.forEach(u => profiles.set(u.id, u));
+  renderUsers();
+};
+
+function renderUsers() {
+  const q = $('userSearch').value.trim().toLowerCase();
+  const found = allUsers.filter(u => u.username.toLowerCase().includes(q));
+  if (!found.length) return $('userList').replaceChildren(el('div', 'empty', 'Никого не найдено'));
+  $('userList').replaceChildren(...found.map(u => {
+    const on = selected.has(u.id);
+    const row = el('button', 'item' + (on ? ' selected' : ''));
+    const info = el('div', 'info');
+    info.append(el('b', '', u.username));
+    row.append(avatar(u.avatar_emoji), info, el('div', '', on ? '✓' : ''));
+    row.onclick = () => {
+      on ? selected.delete(u.id) : selected.add(u.id);
+      updateCreateState();
+      renderUsers();
+    };
+    return row;
+  }));
+}
+$('userSearch').oninput = renderUsers;
+
+function updateCreateState() {
+  const group = selected.size > 1;
+  $('groupTitle').hidden = !group;
+  $('createBtn').disabled = !selected.size || (group && !$('groupTitle').value.trim());
+  $('createBtn').textContent = group ? `Создать группу (${selected.size})` : 'Создать чат';
+}
+$('groupTitle').oninput = updateCreateState;
+
+$('createBtn').onclick = async () => {
+  const members = [...selected];
+  const isGroup = members.length > 1;
+  const btn = $('createBtn');
+  btn.disabled = true;
+  btn.textContent = 'Создаём…';
+  try {
+    await loadChats();
+    // если личный чат с этим человеком уже есть — просто открываем его
+    let chat = !isGroup && chats.find(c => !c.is_group && c.members.includes(members[0]));
+    if (!chat) {
+      const title = isGroup ? $('groupTitle').value.trim()
+                            : `${myProfile.username} и ${profileOf(members[0]).username}`;
+      const { data: chatId, error } = await sb.rpc('create_chat', {
+        p_title: title, p_is_group: isGroup, p_member_ids: members
+      });
+      if (error) throw error;
+      await loadChats();
+      chat = chats.find(c => c.id === chatId);
+    }
+    $('newChatModal').hidden = true;
+    if (chat) openChat(chat);
+  } catch (e) {
+    toast(errText(e));
+  } finally {
+    updateCreateState();
+  }
+};
+
+/* Закрытие окон: крестик или клик по затемнению */
+document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e => {
+  if (e.target === o || e.target.closest('[data-close]')) o.hidden = true;
+}));
+
+/* ================= Автоудаление и обновление ================= */
+// Раз в 30 секунд убираем с экрана сообщения старше 24 часов
+setInterval(() => {
+  if (!me) return;
+  $('messages').querySelectorAll('.msg').forEach(n => {
+    if (Date.now() - n.dataset.time >= DAY_MS) { shownIds.delete(n.dataset.id); n.remove(); }
+  });
+  if (current) updateEmpty();
+  renderChats();
+}, 30000);
+
+// Вернулись во вкладку — подтягиваем пропущенное
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !me) return;
+  loadChats();
+  loadReaders();
+  loadHistory();                   // заодно отметит чат прочитанным
+});
+
+/* ================= Запуск ================= */
+history.replaceState(null, '');
+// setTimeout нужен: вызывать Supabase прямо внутри этого колбэка нельзя (возможна взаимная блокировка)
+sb.auth.onAuthStateChange((_event, session) => setTimeout(() => handleSession(session), 0));
+sb.auth.getSession()
+  .then(({ data }) => handleSession(data.session))
+  .catch(e => { show('auth'); toast(errText(e)); });
+</script>
+</body>
+</html>
