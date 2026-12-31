@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0f1117">
-<title>Wibe-Messenge</title>
+<title>Wibe мессенджер</title>
 <script>
 // Выполняется до отрисовки страницы, поэтому тема не «мигает»
 (function () {
@@ -115,12 +115,14 @@ input:focus,textarea:focus{border-color:var(--accent);outline:none}
 .msg>.bubble{grid-area:1/2}
 .msg>.reactions{grid-area:2/2}
 .msg>.status{grid-area:3/2}
+.msg>.comments-link,.msg>.comments-off{grid-area:3/2}
 .msg .avatar{width:32px;height:32px;font-size:18px}
 .msg.mine{align-self:flex-end;grid-template-columns:minmax(0,auto) 32px;justify-items:end}
 .msg.mine>.avatar{grid-area:1/2}
 .msg.mine>.bubble{grid-area:1/1}
 .msg.mine>.reactions{grid-area:2/1;justify-content:flex-end}
 .msg.mine>.status{grid-area:3/1}
+.msg.mine>.comments-link,.msg.mine>.comments-off{grid-area:3/1}
 .bubble{min-width:0;padding:8px 12px 6px;background:var(--other-bg);color:var(--other-text);border-radius:18px 18px 18px 5px}
 .mine .bubble{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--mine-text);border-radius:18px 18px 5px 18px}
 .author{font-size:12px;font-weight:700;color:var(--author)}
@@ -213,6 +215,8 @@ header .actions{display:flex;gap:8px}
 .nick-form{display:flex;flex-direction:column;gap:8px;text-align:left;margin:8px 0}
 .nick-form>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 
+.link-btn{display:block;margin:6px auto 0;font-size:14px;color:var(--author)}
+
 /* ===== Акцентный цвет ===== */
 .swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
 .swatches button{aspect-ratio:1;border-radius:50%;border:3px solid var(--panel)}
@@ -225,7 +229,7 @@ header .actions{display:flex;gap:8px}
 .reactions:empty{display:none}
 .reactions button{font-size:13px;line-height:1;padding:5px 8px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line)}
 .reactions button.own{background:var(--selected);border-color:var(--accent)}
-.reaction-bar{position:absolute;z-index:5;display:flex;gap:2px;padding:5px;border-radius:26px;background:var(--panel);
+.reaction-bar{position:absolute;z-index:15;display:flex;gap:2px;padding:5px;border-radius:26px;background:var(--panel);
   border:1px solid var(--line);box-shadow:0 8px 28px var(--shadow);animation:fade .15s}
 .reaction-bar button{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;font-size:22px}
 .reaction-bar button:hover,.reaction-bar button.own{background:var(--selected)}
@@ -236,6 +240,48 @@ header .actions{display:flex;gap:8px}
 .blocked-box{width:100%;max-width:340px;margin:auto;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;
   background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:28px 22px}
 .blocked-box .svg{width:72px;height:72px;color:var(--danger);stroke-width:1.6}
+
+/* ===== Шапка: на узком экране название не должно обрезаться ===== */
+#home header{gap:8px}
+#home header h1{font-size:17px}
+@media(max-width:360px){#home header h1{font-size:15px}#home header .actions{gap:5px}#home header .icon{width:36px;height:36px}}
+.logo-icon{width:30px;height:30px;vertical-align:-4px;color:var(--accent)}
+
+/* ===== Каналы ===== */
+.channel-mark{width:1em;height:1em;color:var(--accent)}
+.section-title{padding:14px 14px 6px;font-size:13px;color:var(--muted)}
+.found{display:flex;align-items:center;padding-right:12px}
+.found .item{flex:1;min-width:0}
+.pill{flex:none;padding:7px 14px;border-radius:18px;font-size:14px;font-weight:600;background:var(--accent);color:var(--on-accent)}
+.pill.ghost{background:var(--panel-2);color:var(--text)}
+.channel-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 14px;min-height:48px;
+  background:var(--panel);border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.notice{padding:14px 14px calc(14px + env(safe-area-inset-bottom));text-align:center;font-size:14px;color:var(--muted);
+  background:var(--panel);border-top:1px solid var(--line)}
+.comments-link{display:flex;align-items:center;gap:6px;margin-top:4px;padding:5px 10px;border-radius:12px;font-size:13px;
+  color:var(--author);background:var(--panel-2)}
+.comments-link .svg{width:15px;height:15px}
+.comments-off{margin-top:4px;font-size:12px;color:var(--muted)}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--panel-2);border-radius:14px;padding:4px}
+.types button{padding:9px;border-radius:11px;color:var(--muted)}
+.types button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.fields{display:flex;flex-direction:column;gap:10px}
+.fields textarea{resize:none}
+.check{display:flex;align-items:center;gap:10px}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+.picker{display:flex;flex-direction:column;gap:8px}
+.picker-row{display:flex;gap:8px;align-items:center}
+.picker-row input{flex:1;min-width:0;font-size:20px}
+.picker .palette{max-height:150px}
+
+/* ===== Комментарии ===== */
+#commentsModal .modal{height:85%;overflow:hidden}
+.post-quote{max-height:90px;overflow-y:auto;padding:10px 12px;border-left:3px solid var(--accent);background:var(--panel-2);
+  border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+#commentList{flex:1 1 0;min-height:60px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px}
+#commentList>*{flex-shrink:0}
+#commentsModal .composer{margin:0 -16px;padding-bottom:0;border-top:1px solid var(--line)}
+#commentNotice{text-align:center;color:var(--muted);font-size:14px}
 
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}.spinner{animation-duration:1.5s!important;animation-iteration-count:infinite}}
 </style>
@@ -249,7 +295,7 @@ header .actions{display:flex;gap:8px}
   <!-- Вход / регистрация -->
   <section class="screen" id="auth" hidden>
     <div class="auth-box">
-      <div class="logo">💬 Wibe-Messenge</div>
+      <div class="logo"><svg class="svg logo-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg> Wibe мессенджер</div>
       <div class="tabs">
         <button type="button" id="tabLogin" class="active">Вход</button>
         <button type="button" id="tabSignup">Регистрация</button>
@@ -270,7 +316,7 @@ header .actions{display:flex;gap:8px}
   <!-- Главный экран: вкладки «Чаты» и «Профиль» -->
   <section class="screen" id="home" hidden>
     <header>
-      <h1>Wibe-Messenge</h1>
+      <h1>Wibe мессенджер</h1>
       <div class="actions">
         <button class="icon" id="themeBtn" aria-label="Переключить тему">
           <span class="when-dark"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19"/></svg></span><span class="when-light"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/></svg></span>
@@ -299,6 +345,13 @@ header .actions{display:flex;gap:8px}
               <div><button type="button" class="btn ghost" id="nickCancel">Отмена</button><button class="btn" id="nickSave">Сохранить</button></div>
             </form>
             <span id="myEmail"></span>
+            <button type="button" class="link-btn" id="editEmailBtn">Сменить почту</button>
+            <form class="nick-form" id="emailForm" novalidate hidden>
+              <input id="emailInput" type="email" placeholder="Новая почта" autocomplete="off" autocapitalize="off" spellcheck="false">
+              <div class="error" id="emailError" role="alert" hidden></div>
+              <div><button type="button" class="btn ghost" id="emailCancel">Отмена</button><button class="btn" id="emailSave">Сменить</button></div>
+            </form>
+            <div class="label" id="emailPending" hidden></div>
           </div>
 
           <label class="label" for="bioInput">О себе</label>
@@ -336,9 +389,15 @@ header .actions{display:flex;gap:8px}
         <div class="avatar" id="chatAvatar"></div>
         <h1><span id="chatTitle"></span><small id="chatSub"></small></h1>
       </div>
+      <button class="icon" id="channelSettingsBtn" aria-label="Настройки канала" title="Настройки канала" hidden><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></button>
     </header>
+    <div class="channel-bar" id="channelBar" hidden>
+      <span id="subCount"></span>
+      <button class="pill" id="subBtn" hidden></button>
+    </div>
     <div id="messages"></div>
-    <div class="composer">
+    <div class="notice" id="readOnly" hidden>Только чтение: писать могут администраторы</div>
+    <div class="composer" id="composer">
       <textarea id="msgInput" rows="1" placeholder="Сообщение" maxlength="4000"></textarea>
       <button class="icon" id="sendBtn" aria-label="Отправить"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-5 16-3-6-8-2zM12 14l8-10"/></svg></button>
     </div>
@@ -358,6 +417,47 @@ header .actions{display:flex;gap:8px}
     </div>
   </div>
 
+  <!-- О канале -->
+  <div class="overlay" id="channelModal" hidden>
+    <div class="modal">
+      <div class="modal-head"><b>О канале</b><button class="icon" data-close aria-label="Закрыть"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="profile-top">
+        <div class="avatar" id="infoAvatar"></div>
+        <b id="infoTitle"></b><br><span id="infoCount"></span>
+      </div>
+      <div class="bio-text" id="infoDesc"></div>
+    </div>
+  </div>
+
+  <!-- Настройки канала (только владелец) -->
+  <div class="overlay" id="editChannelModal" hidden>
+    <div class="modal">
+      <div class="modal-head"><b>Настройки канала</b><button class="icon" data-close aria-label="Закрыть"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="fields">
+        <input id="editTitle" placeholder="Название канала" maxlength="60">
+        <div class="label">Эмодзи-аватар</div>
+        <div class="picker" id="editEmoji"></div>
+        <textarea id="editDesc" rows="3" maxlength="300" placeholder="Описание канала"></textarea>
+        <label class="check"><input type="checkbox" id="editComments"> Разрешить комментарии</label>
+        <button class="btn" id="editSave">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Комментарии -->
+  <div class="overlay" id="commentsModal" hidden>
+    <div class="modal">
+      <div class="modal-head"><b>Комментарии</b><button class="icon" data-close aria-label="Закрыть"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="post-quote" id="postQuote"></div>
+      <div id="commentList"></div>
+      <div id="commentNotice" hidden></div>
+      <div class="composer" id="commentComposer">
+        <textarea id="commentInput" rows="1" placeholder="Комментарий" maxlength="4000"></textarea>
+        <button class="icon" id="commentSend" aria-label="Отправить"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-5 16-3-6-8-2zM12 14l8-10"/></svg></button>
+      </div>
+    </div>
+  </div>
+
   <!-- Карточка собеседника -->
   <div class="overlay" id="peerModal" hidden>
     <div class="modal">
@@ -374,8 +474,19 @@ header .actions{display:flex;gap:8px}
   <div class="overlay" id="newChatModal" hidden>
     <div class="modal">
       <div class="modal-head"><b>Новый чат</b><button class="icon" data-close aria-label="Закрыть"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="types">
+        <button type="button" data-type="chat" aria-pressed="true">Личный / Группа</button>
+        <button type="button" data-type="channel" aria-pressed="false">Канал</button>
+      </div>
+      <div class="fields" id="channelFields" hidden>
+        <input id="newTitle" placeholder="Название канала" maxlength="60">
+        <div class="label">Эмодзи-аватар</div>
+        <div class="picker" id="newEmoji"></div>
+        <textarea id="newDesc" rows="2" maxlength="300" placeholder="Описание канала"></textarea>
+        <label class="check"><input type="checkbox" id="newComments" checked> Разрешить комментарии</label>
+      </div>
       <input id="userSearch" placeholder="Поиск по имени">
-      <div class="label">Один человек — личный чат, несколько — группа</div>
+      <div class="label" id="pickHint">Один человек — личный чат, несколько — группа</div>
       <input id="groupTitle" placeholder="Название группы" maxlength="60" hidden>
       <div class="list" id="userList"></div>
       <button class="btn" id="createBtn" disabled>Создать чат</button>
@@ -425,6 +536,9 @@ let current = null;          // открытый чат
 let chatChannel = null;      // realtime-канал открытого чата
 let readChannel = null;      // realtime-канал статусов прочтения
 let readers = new Map();     // участники открытого чата: user_id -> время прочтения (мс)
+let foundChannels = [];      // каналы, на которые я не подписан
+let commentIds = new Map();  // id поста -> Set с id комментариев
+let openPost = null;         // пост, комментарии которого открыты
 let listChannel = null;      // realtime-канал для обновления списка
 let channelNo = 0;           // чтобы имена каналов не повторялись
 let shownIds = new Set();    // id показанных сообщений (защита от дублей)
@@ -548,10 +662,15 @@ async function handleSession(session) {
     $('password').value = '';
     $('bioInput').value = '';
     closeNickForm();
+    closeEmailForm();
     show('auth');
     return;
   }
-  if (me && me.id === session.user.id) return; // этот пользователь уже загружен
+  if (me && me.id === session.user.id) {       // этот пользователь уже загружен
+    me = Object.assign(me, session.user);      // почта могла измениться
+    renderEmail();
+    return;
+  }
   me = session.user;
   switchTab('chats');
   show('splash');                       // чаты не показываем, пока не проверен профиль
@@ -620,37 +739,45 @@ async function fetchChats() {
   const uid = me.id;
   try {
     // 1) в каких чатах я состою
-    const mine = await sb.from('chat_participants').select('chat_id').eq('user_id', uid);
+    const mine = await sb.from('chat_participants').select('chat_id,role').eq('user_id', uid);
     if (mine.error) throw mine.error;
     const ids = mine.data.map(r => r.chat_id);
+    const roles = new Map(mine.data.map(r => [r.chat_id, r.role || 'member']));
     let result = [];
 
+    // каналы, доступные для подписки (что отдаст RLS)
+    const channels = await sb.from('chats').select('*').eq('is_channel', true).limit(200);
+    if (channels.error) console.warn('Не удалось получить список каналов:', channels.error.message);
+    const others = (channels.data || []).filter(c => !roles.has(c.id)).map(c => ({ ...c, role: null, members: [], last: null }));
+
     if (ids.length) {
-      // 2) сами чаты, их участники и свежие сообщения (для превью)
-      const [c, p, m] = await Promise.all([
+      // 2) сами чаты и свежие сообщения без комментариев (для превью)
+      const [c, m] = await Promise.all([
         sb.from('chats').select('*').in('id', ids),
-        sb.from('chat_participants').select('chat_id,user_id').in('chat_id', ids),
-        sb.from('messages').select('*').in('chat_id', ids).gte('created_at', cutoff())
+        sb.from('messages').select('*').in('chat_id', ids).is('parent_id', null).gte('created_at', cutoff())
           .order('created_at', { ascending: false }).limit(500)
       ]);
-      const failed = c.error || p.error || m.error;
-      if (failed) throw failed;
+      if (c.error || m.error) throw c.error || m.error;
 
-      // 3) профили всех участников
-      const userIds = [...new Set(p.data.map(r => r.user_id))];
-      const pr = await sb.from('profiles').select('*').in('id', userIds);
+      // 3) участники и профили нужны только обычным чатам: подписчиков канала может быть очень много
+      const talkIds = c.data.filter(x => !x.is_channel).map(x => x.id);
+      const p = await sb.from('chat_participants').select('chat_id,user_id').in('chat_id', talkIds);
+      if (p.error) throw p.error;
+      const pr = await sb.from('profiles').select('*').in('id', [...new Set(p.data.map(r => r.user_id))]);
       if (pr.error) throw pr.error;
       pr.data.forEach(x => profiles.set(x.id, x));
 
       const alive = new Set(pr.data.map(x => x.id)); // у кого есть профиль
       result = c.data.map(chat => ({
         ...chat,
+        role: roles.get(chat.id),
         members: p.data.filter(r => r.chat_id === chat.id && alive.has(r.user_id)).map(r => r.user_id),
         last: m.data.find(x => x.chat_id === chat.id) || null
-      })).filter(chat => chat.members.some(id => id !== uid)); // без собеседника чат не показываем
+      })).filter(chat => chat.is_channel || chat.members.some(id => id !== uid)); // без собеседника чат не показываем
     }
     if (!me || me.id !== uid) return; // пока грузили, пользователь сменился
     chats = result;
+    foundChannels = others;
     renderChats();
   } catch (e) {
     toast(errText(e));
@@ -667,39 +794,63 @@ async function fetchChats() {
 
 // Название и эмодзи чата: для личного — собеседник, для группы — название
 function chatView(chat) {
+  if (chat.is_channel) {
+    return { title: chat.title || 'Канал', emoji: chat.avatar_emoji || '📢', sub: chat.description || 'Канал', channel: true };
+  }
   if (chat.is_group) return { title: chat.title || 'Группа', emoji: '👥', sub: 'Участников: ' + chat.members.length };
   const other = chat.members.find(id => id !== me.id);
   const p = profileOf(other || me.id);
   return { title: p.username, emoji: p.avatar_emoji, sub: 'Личный чат', profile: p };
 }
 
+const MEGAPHONE = '<svg class="svg channel-mark" viewBox="0 0 24 24" role="img" aria-label="Канал"><path d="M3 10v4h3l9 5V5l-9 5H3zM19 9a4 4 0 0 1 0 6M7 14l1 6h3l-1-5"/></svg>';
+// Название с галочкой (у людей) или значком рупора (у каналов)
+function setTitle(node, view) {
+  setName(node, view.title, view.profile);
+  if (view.channel) node.insertAdjacentHTML('beforeend', MEGAPHONE);
+  return node;
+}
+
+function chatRow(chat) {
+  const view = chatView(chat);
+  const last = chat.last && isFresh(chat.last) ? chat.last : null;
+  let preview = 'Нет сообщений за 24 часа';
+  if (last) {
+    const who = chat.is_channel ? '' : last.sender_id === me.id ? 'Вы: ' : chat.is_group ? profileOf(last.sender_id).username + ': ' : '';
+    preview = who + last.content;
+  }
+  if (chat.is_channel) preview = chat.role ? 'Канал · ' + preview : 'Канал' + (chat.description ? ' · ' + chat.description : '');
+  const row = el('button', 'item');
+  const info = el('div', 'info');
+  info.append(setTitle(el('b'), view), el('span', '', preview));
+  const bio = chat.is_group || chat.is_channel ? '' : profileOf(chat.members.find(id => id !== me.id)).bio;
+  if (bio) info.append(el('span', 'bio', bio));
+  row.append(avatar(view.emoji), info);
+  if (last) row.append(el('div', 'time', timeStr(last.created_at)));
+  row.onclick = () => openChat(chat);
+  return row;
+}
+
 function renderChats() {
   if (!me) return;
+  const stamp = c => new Date((c.last && isFresh(c.last) ? c.last.created_at : c.created_at) || 0).getTime();
+  const nodes = [...chats].sort((a, b) => stamp(b) - stamp(a)).map(chatRow);
   if (!chats.length) {
     const box = el('div', 'empty');
     box.append(el('div', 'big', '🎮'), el('div', '', 'Пока тихо… Нажми + в шапке, чтобы создать первый чат'));
-    $('chatList').replaceChildren(box);
-    return;
+    nodes.push(box);
   }
-  const stamp = c => new Date((c.last && isFresh(c.last) ? c.last.created_at : c.created_at) || 0).getTime();
-  $('chatList').replaceChildren(...[...chats].sort((a, b) => stamp(b) - stamp(a)).map(chat => {
-    const view = chatView(chat);
-    const last = chat.last && isFresh(chat.last) ? chat.last : null;
-    let preview = 'Нет сообщений за 24 часа';
-    if (last) {
-      const who = last.sender_id === me.id ? 'Вы: ' : chat.is_group ? profileOf(last.sender_id).username + ': ' : '';
-      preview = who + last.content;
+  if (foundChannels.length) {
+    nodes.push(el('div', 'section-title', 'Каналы, на которые можно подписаться'));
+    for (const chat of foundChannels) {
+      const wrap = el('div', 'found');
+      const btn = el('button', 'pill', 'Подписаться');
+      btn.onclick = () => subscribeChannel(chat, btn);
+      wrap.append(chatRow(chat), btn);
+      nodes.push(wrap);
     }
-    const row = el('button', 'item');
-    const info = el('div', 'info');
-    info.append(setName(el('b'), view.title, view.profile), el('span', '', preview));
-    const bio = chat.is_group ? '' : profileOf(chat.members.find(id => id !== me.id)).bio;
-    if (bio) info.append(el('span', 'bio', bio));
-    row.append(avatar(view.emoji), info);
-    if (last) row.append(el('div', 'time', timeStr(last.created_at)));
-    row.onclick = () => openChat(chat);
-    return row;
-  }));
+  }
+  $('chatList').replaceChildren(...nodes);
 }
 
 // Общая подписка: обновляет превью и показывает новые чаты (RLS отдаёт только мои)
@@ -707,8 +858,9 @@ function subscribeList() {
   if (listChannel) sb.removeChannel(listChannel);
   listChannel = sb.channel('list-' + (++channelNo))
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, ({ new: msg }) => {
+      if (msg.parent_id) return;   // комментарии не меняют превью чата
       const chat = chats.find(c => c.id === msg.chat_id);
-      if (!chat) return loadChats();
+      if (!chat) return foundChannels.some(c => c.id === msg.chat_id) ? null : loadChats();
       chat.last = msg;
       renderChats();
     })
@@ -719,7 +871,7 @@ function subscribeList() {
 function renderHeader(chat) {
   const view = chatView(chat);
   setAvatar($('chatAvatar'), view.emoji);
-  setName($('chatTitle'), view.title, view.profile);
+  setTitle($('chatTitle'), view);
   $('chatSub').textContent = view.sub;
 }
 
@@ -727,6 +879,7 @@ function openChat(chat) {
   closeChat();
   switchTab('chats');
   current = chat;
+  subscribers = null;
   renderHeader(chat);
   $('messages').replaceChildren(el('div', 'spinner'));
   $('peerBtn').classList.toggle('clickable', !chat.is_group);
@@ -747,6 +900,13 @@ function openChat(chat) {
       // после подключения (и переподключения) догружаем то, что могли пропустить
       if (status === 'SUBSCRIBED') loadHistory();
     });
+
+  renderChannelUI();
+  if (chat.is_channel) {           // в каналах нет статусов прочтения
+    refreshChannel();
+    loadHistory();
+    return;
+  }
 
   // отдельный канал: кто и когда прочитал этот чат
   readChannel = sb.channel(`read-${chat.id}-${++channelNo}`)
@@ -774,6 +934,9 @@ function closeChat() {
   closeReactionBar();
   reactionsById = new Map();
   readers = new Map();
+  commentIds = new Map();
+  closeComments();
+  $('channelModal').hidden = $('editChannelModal').hidden = true;
   $('peerModal').hidden = true;
   shownIds = new Set();
   $('messages').replaceChildren();
@@ -786,7 +949,7 @@ async function loadHistory() {
   if (!chat) return;
   // берём последние 500 за сутки и разворачиваем: получается порядок по возрастанию
   const { data, error } = await sb.from('messages').select('*')
-    .eq('chat_id', chat.id).gte('created_at', cutoff())
+    .eq('chat_id', chat.id).is('parent_id', null).gte('created_at', cutoff())
     .order('created_at', { ascending: false }).limit(500);
   if (current !== chat) return; // пока грузили, открыли другой чат
   $('messages').querySelector('.spinner')?.remove();
@@ -795,6 +958,10 @@ async function loadHistory() {
   } else {
     data.reverse().forEach(addMessage);
     markRead();
+    if (chat.is_channel) {
+      loadCommentCounts();
+      if (openPost) loadComments();
+    }
   }
   updateEmpty();
 }
@@ -807,8 +974,25 @@ function updateEmpty() {
   } else if (shownIds.size && note) note.remove();
 }
 
+// Строка сообщения или комментария: аватар, пузырь и реакции
+function buildRow(msg, showAuthor) {
+  const mine = msg.sender_id === me.id;
+  const author = profileOf(msg.sender_id);
+  const row = el('div', 'msg' + (mine ? ' mine' : ''));
+  row.dataset.id = msg.id;
+  row.dataset.sender = msg.sender_id;
+  row.dataset.time = new Date(msg.created_at).getTime();
+  const bubble = el('div', 'bubble');
+  if (showAuthor && !mine) bubble.append(setName(el('div', 'author'), author.username, author));
+  bubble.append(el('div', 'text', msg.content), el('div', 'meta', timeStr(msg.created_at)));
+  attachReactionGestures(bubble, msg.id);
+  row.append(avatar(author.avatar_emoji), bubble, el('div', 'reactions'));
+  return row;
+}
+
 function addMessage(msg) {
   if (!current || msg.chat_id !== current.id || !isFresh(msg)) return;
+  if (msg.parent_id) return addComment(msg);       // комментарий живёт в своей панели
   if (shownIds.has(msg.id)) return setReactions(msg.id, msg.reactions); // дубль: только обновляем реакции
   shownIds.add(msg.id);
 
@@ -816,23 +1000,13 @@ function addMessage(msg) {
   box.querySelector('.spinner')?.remove();
   const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
   const mine = msg.sender_id === me.id;
-  const author = profileOf(msg.sender_id);
-
-  const row = el('div', 'msg' + (mine ? ' mine' : ''));
-  row.dataset.id = msg.id;
-  row.dataset.sender = msg.sender_id;
-  row.dataset.time = new Date(msg.created_at).getTime();
-  const bubble = el('div', 'bubble');
-  if (current.is_group && !mine) bubble.append(setName(el('div', 'author'), author.username, author));
-  bubble.append(el('div', 'text', msg.content), el('div', 'meta', timeStr(msg.created_at)));
-  const reactions = el('div', 'reactions');
-  attachReactionGestures(bubble, msg.id);
-  row.append(avatar(author.avatar_emoji), bubble, reactions);
-  if (mine) {                      // под своим пузырём — статус прочтения
+  const row = buildRow(msg, current.is_group || current.is_channel);
+  if (mine && !current.is_channel) {   // под своим пузырём — статус прочтения
     const status = el('div', 'status');
     paintStatus(status, +row.dataset.time);
     row.append(status);
   }
+  if (current.is_channel) row.append(commentsControl(msg));
 
   // вставляем по времени, даже если сообщения пришли не по порядку
   const next = [...box.querySelectorAll('.msg')].find(n => +n.dataset.time > +row.dataset.time);
@@ -856,7 +1030,7 @@ async function fetchProfile(id) {
 
 // Перерисовать аватар, имя и галочку у сообщений одного отправителя
 function refreshAuthor(p) {
-  $('messages').querySelectorAll(`.msg[data-sender="${p.id}"]`).forEach(row => {
+  $('app').querySelectorAll(`.msg[data-sender="${p.id}"]`).forEach(row => {
     setAvatar(row.querySelector('.avatar'), p.avatar_emoji);
     const a = row.querySelector('.author');
     if (a) setName(a, p.username, p);
@@ -867,7 +1041,7 @@ function refreshAuthor(p) {
 const REACTIONS = ['❤️', '🔥', '😂', '👍', '😮', '😢'];
 let reactionsById = new Map();   // id сообщения -> объект reactions
 let barFor = null;               // для какого сообщения открыта панель
-const msgRow = id => $('messages').querySelector(`.msg[data-id="${id}"]`);
+const msgRow = id => $('app').querySelector(`.msg[data-id="${id}"]`);
 const usersOf = (data, emoji) => Array.isArray(data?.[emoji]) ? data[emoji] : [];
 
 // Рисует «❤️ 2» под пузырём
@@ -875,8 +1049,8 @@ function setReactions(id, data) {
   const row = msgRow(id);
   if (!row) return;
   reactionsById.set(String(id), data || {});
-  const box = $('messages');
-  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  const box = row.parentElement;
+  const nearBottom = !box || box.scrollHeight - box.scrollTop - box.clientHeight < 60;
   row.querySelector('.reactions').replaceChildren(...REACTIONS.filter(e => usersOf(data, e).length).map(e => {
     const users = usersOf(data, e);
     const chip = el('button', users.includes(me.id) ? 'own' : '', `${e} ${users.length}`);
@@ -884,7 +1058,7 @@ function setReactions(id, data) {
     chip.onclick = () => toggleReaction(id, e);
     return chip;
   }));
-  if (nearBottom) box.scrollTop = box.scrollHeight;
+  if (box && nearBottom) box.scrollTop = box.scrollHeight;
 }
 
 // Свои нажатия выполняются по очереди, чтобы не затирать друг друга
@@ -938,7 +1112,8 @@ function openReactionBar(bubble, id) {
   // ставим панель над пузырём (или под ним, если сверху нет места)
   const app = $('app').getBoundingClientRect();
   const r = bubble.getBoundingClientRect();
-  const minTop = $('messages').getBoundingClientRect().top - app.top;
+  const scroller = bubble.closest('#messages, #commentList');
+  const minTop = scroller.getBoundingClientRect().top - app.top;
   let top = r.top - app.top - bar.offsetHeight - 6;
   if (top < minTop) top = r.bottom - app.top + 6;
   const wanted = r.left - app.left + r.width / 2 - bar.offsetWidth / 2;
@@ -974,6 +1149,7 @@ function attachReactionGestures(bubble, id) {
 document.addEventListener('pointerdown', e => { if (barFor && !e.target.closest('#reactionBar')) closeReactionBar(); });
 $('reactionBar').addEventListener('pointerdown', e => e.preventDefault());
 $('messages').addEventListener('scroll', closeReactionBar);
+$('commentList').addEventListener('scroll', closeReactionBar);
 window.addEventListener('resize', closeReactionBar);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeReactionBar(); });
 
@@ -1011,8 +1187,8 @@ function paintStatus(node, sentAt) {
 }
 
 function renderStatuses() {
-  $('messages').querySelectorAll('.msg.mine').forEach(row => {
-    paintStatus(row.querySelector('.status'), +row.dataset.time);
+  $('messages').querySelectorAll('.msg.mine .status').forEach(node => {
+    paintStatus(node, +node.parentElement.dataset.time);
   });
 }
 
@@ -1021,7 +1197,7 @@ let readTimer = null;
 function markRead() {
   clearTimeout(readTimer);
   const chat = current;
-  if (!chat) return;
+  if (!chat || chat.is_channel) return;
   readTimer = setTimeout(async () => {
     if (current !== chat || document.visibilityState !== 'visible') return;
     // Если часы устройства отстают, берём время не раньше последнего сообщения
@@ -1043,6 +1219,7 @@ function renderPeer(p) {
 async function openPeer() {
   const chat = current;
   if (!chat || chat.is_group) return;
+  if (chat.is_channel) return openChannelInfo();
   const id = chat.members.find(x => x !== me.id);
   if (!id) return;
   renderPeer(profileOf(id));
@@ -1058,6 +1235,296 @@ $('peerBtn').onclick = openPeer;
 $('peerBtn').onkeydown = e => {
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPeer(); }
 };
+
+/* ================= Каналы ================= */
+const canPost = chat => chat.role === 'owner' || chat.role === 'admin';
+let subscribers = null;            // число подписчиков открытого канала
+function plural(n) {
+  const a = n % 10, b = n % 100;
+  const word = a === 1 && b !== 11 ? 'подписчик' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'подписчика' : 'подписчиков';
+  return `${n} ${word}`;
+}
+
+// Что видно на экране чата: плашка подписки, поле ввода, шестерёнка
+function renderChannelUI() {
+  const chat = current;
+  const channel = Boolean(chat?.is_channel);
+  const writable = !channel || canPost(chat);
+  $('channelBar').hidden = !channel;
+  $('composer').hidden = !writable;
+  $('readOnly').hidden = writable;
+  $('channelSettingsBtn').hidden = !(channel && chat.role === 'owner');
+  if (!channel) return;
+  $('subCount').textContent = subscribers === null ? 'Канал' : 'Канал · ' + plural(subscribers);
+  const btn = $('subBtn');
+  btn.hidden = chat.role === 'owner';   // владелец не может покинуть свой канал
+  btn.textContent = chat.role ? 'Отписаться' : 'Подписаться';
+  btn.classList.toggle('ghost', Boolean(chat.role));
+  delete btn.dataset.confirm;
+}
+
+// Свежие данные: настройки канала, моя роль, число подписчиков
+async function refreshChannel() {
+  const chat = current;
+  if (!chat?.is_channel) return;
+  const [info, mine, count] = await Promise.all([
+    sb.from('chats').select('*').eq('id', chat.id).maybeSingle(),
+    sb.from('chat_participants').select('role').eq('chat_id', chat.id).eq('user_id', me.id).maybeSingle(),
+    sb.from('chat_participants').select('*', { count: 'exact', head: true }).eq('chat_id', chat.id)
+  ]);
+  if (current !== chat) return;
+  if (info.data) Object.assign(chat, info.data);
+  if (!mine.error) chat.role = mine.data ? mine.data.role || 'member' : null;
+  // не подписанным база может не показывать участников: тогда число не выводим
+  subscribers = count.error || (!count.count && !chat.role) ? null : count.count;
+  renderHeader(chat);
+  renderChannelUI();
+  renderPostControls();
+}
+
+async function subscribeChannel(chat, btn) {
+  btn.disabled = true;
+  const { error } = await sb.rpc('subscribe_channel', { p_chat_id: chat.id });
+  btn.disabled = false;
+  if (error) return toast(errText(error));
+  toast('Вы подписались', true);
+  await loadChats();
+  if (current?.id === chat.id) {          // подписались из открытого канала
+    current.role = 'member';
+    await refreshChannel();
+    loadHistory();
+  }
+}
+
+async function unsubscribeChannel(btn) {
+  const chat = current;
+  if (!btn.dataset.confirm) {             // защита от случайного нажатия
+    btn.dataset.confirm = '1';
+    btn.textContent = 'Точно отписаться?';
+    return;
+  }
+  btn.disabled = true;
+  const { data, error } = await sb.from('chat_participants').delete()
+    .eq('chat_id', chat.id).eq('user_id', me.id).select();
+  btn.disabled = false;
+  if (error || !data.length) return toast(error ? errText(error) : 'База не разрешила отписаться (проверьте права)');
+  toast('Вы отписались', true);
+  if (current === chat) history.back();
+  loadChats();
+}
+$('subBtn').onclick = () => {
+  if (!current) return;
+  if (current.role) unsubscribeChannel($('subBtn'));
+  else subscribeChannel(current, $('subBtn'));
+};
+
+function openChannelInfo() {
+  const view = chatView(current);
+  setAvatar($('infoAvatar'), view.emoji);
+  setTitle($('infoTitle'), view);
+  $('infoCount').textContent = subscribers === null ? 'Канал' : plural(subscribers);
+  $('infoDesc').textContent = current.description || 'Описания пока нет';
+  $('channelModal').hidden = false;
+}
+
+/* ----- Выбор эмодзи для канала ----- */
+function makePicker(box) {
+  const input = el('input');
+  input.placeholder = 'Свой эмодзи';
+  input.setAttribute('aria-label', 'Эмодзи канала');
+  const erase = el('button', 'pill ghost', 'Стереть');
+  erase.type = 'button';
+  const error = el('div', 'error');
+  const palette = el('div', 'palette');
+  const grid = el('div', 'emoji-grid');
+  const all = ['📢', ...EMOJIS, ...Object.values(PALETTE).join(' ').split(' ')];
+  const mark = () => {
+    error.textContent = emojiError(input.value);
+    error.hidden = !error.textContent;
+    grid.querySelectorAll('button').forEach(b => b.classList.toggle('selected', b.textContent === input.value));
+  };
+  for (const e of all) {
+    const b = el('button', '', e);
+    b.type = 'button';
+    b.onclick = () => { input.value = e; mark(); };
+    grid.append(b);
+  }
+  input.oninput = mark;
+  input.onfocus = () => input.select();
+  erase.onclick = () => { input.value = ''; mark(); };
+  const row = el('div', 'picker-row');
+  row.append(input, erase);
+  palette.append(grid);
+  box.append(row, error, palette);
+  return {
+    set(value) { input.value = value; mark(); palette.scrollTop = 0; },
+    // null — значение не прошло проверку; пустое поле означает стандартный значок
+    get() {
+      mark();
+      if (error.textContent) { toast(error.textContent); return null; }
+      return input.value || '📢';
+    }
+  };
+}
+let newPicker = null, editPicker = null;   // создаются при первом открытии
+
+$('channelSettingsBtn').onclick = () => {
+  editPicker = editPicker || makePicker($('editEmoji'));
+  $('editTitle').value = current.title || '';
+  editPicker.set(current.avatar_emoji || '📢');
+  $('editDesc').value = current.description || '';
+  $('editComments').checked = current.comments_enabled !== false;
+  $('editChannelModal').hidden = false;
+};
+$('editSave').onclick = async () => {
+  const chat = current;
+  const title = $('editTitle').value.trim();
+  const emoji = editPicker.get();
+  if (!title) return toast('Введите название канала');
+  if (emoji === null) return;
+  const changes = { title, avatar_emoji: emoji, description: $('editDesc').value.trim(), comments_enabled: $('editComments').checked };
+  $('editSave').disabled = true;
+  const { error } = await sb.rpc('update_channel', {
+    p_chat_id: chat.id, p_title: changes.title, p_avatar_emoji: changes.avatar_emoji,
+    p_description: changes.description, p_comments_enabled: changes.comments_enabled
+  });
+  $('editSave').disabled = false;
+  if (error) return toast(errText(error));
+  Object.assign(chat, changes);
+  if (current === chat) {
+    renderHeader(chat);
+    renderPostControls();
+    $('editChannelModal').hidden = true;
+  }
+  toast('Сохранено', true);
+  loadChats();
+};
+
+/* ================= Комментарии ================= */
+const BUBBLE_ICON = '<svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg>';
+
+// Кнопка «Комментарии (N)» под постом
+function commentsControl(post) {
+  if (current.comments_enabled === false) return el('div', 'comments-off', 'Комментарии отключены');
+  const btn = el('button', 'comments-link');
+  btn.type = 'button';
+  btn.innerHTML = BUBBLE_ICON;
+  btn.append(el('span', '', `Комментарии (${commentIds.get(post.id)?.size || 0})`));
+  btn.onclick = () => openComments(post.id);
+  return btn;
+}
+// Перерисовать кнопки после изменения настроек канала
+function renderPostControls() {
+  if (!current?.is_channel) return;
+  $('messages').querySelectorAll('.msg').forEach(row => {
+    row.querySelector('.comments-link, .comments-off')?.replaceWith(commentsControl({ id: row.dataset.id }));
+  });
+  if (openPost) renderCommentAccess();
+}
+function countComment(msg) {
+  if (!commentIds.has(msg.parent_id)) commentIds.set(msg.parent_id, new Set());
+  commentIds.get(msg.parent_id).add(msg.id);
+  const label = msgRow(msg.parent_id)?.querySelector('.comments-link span');
+  if (label) label.textContent = `Комментарии (${commentIds.get(msg.parent_id).size})`;
+}
+async function loadCommentCounts() {
+  const chat = current;
+  const { data, error } = await sb.from('messages').select('id,parent_id')
+    .eq('chat_id', chat.id).not('parent_id', 'is', null).gte('created_at', cutoff())
+    .order('created_at', { ascending: false }).limit(1000);
+  if (current === chat && !error) data.forEach(countComment);
+}
+
+function renderCommentAccess() {
+  const enabled = current.comments_enabled !== false;
+  const allowed = enabled && Boolean(current.role);
+  $('commentComposer').hidden = !allowed;
+  $('commentNotice').hidden = allowed;
+  $('commentNotice').textContent = enabled ? 'Подпишитесь, чтобы комментировать' : 'Комментарии отключены';
+}
+function openComments(postId) {
+  closeReactionBar();
+  openPost = String(postId);
+  $('postQuote').textContent = msgRow(postId)?.querySelector('.text').textContent || '';
+  $('commentList').replaceChildren(el('div', 'spinner'));
+  $('commentInput').value = '';
+  renderCommentAccess();
+  $('commentsModal').hidden = false;
+  loadComments();
+  refreshChannel();                 // комментарии могли только что отключить
+}
+function closeComments() {
+  openPost = null;
+  closeReactionBar();
+  $('commentsModal').hidden = true;
+  $('commentList').replaceChildren();
+}
+function commentsEmpty() {
+  const box = $('commentList');
+  const note = box.querySelector('.empty');
+  if (box.querySelector('.msg')) note?.remove();
+  else if (!note && !box.querySelector('.spinner')) box.append(el('div', 'empty', 'Комментариев пока нет'));
+}
+async function loadComments() {
+  const chat = current, post = openPost;
+  const { data, error } = await sb.from('messages').select('*')
+    .eq('parent_id', post).gte('created_at', cutoff())
+    .order('created_at', { ascending: false }).limit(500);
+  if (current !== chat || openPost !== post) return;
+  $('commentList').querySelector('.spinner')?.remove();
+  if (error) toast(errText(error));
+  else data.reverse().forEach(addComment);
+  commentsEmpty();
+}
+function addComment(msg) {
+  if (!current || msg.chat_id !== current.id || !isFresh(msg)) return;
+  countComment(msg);
+  if (openPost !== String(msg.parent_id)) return;
+  if (msgRow(msg.id)) return setReactions(msg.id, msg.reactions);
+  const box = $('commentList');
+  box.querySelector('.spinner')?.remove();
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  const row = buildRow(msg, true);
+  const next = [...box.querySelectorAll('.msg')].find(n => +n.dataset.time > +row.dataset.time);
+  box.insertBefore(row, next || null);
+  setReactions(msg.id, msg.reactions);
+  commentsEmpty();
+  if (nearBottom || msg.sender_id === me.id) box.scrollTop = box.scrollHeight;
+  if (!profiles.has(msg.sender_id)) fetchProfile(msg.sender_id);
+}
+
+let sendingComment = false;
+async function sendComment() {
+  const input = $('commentInput');
+  const content = input.value.trim();
+  const chat = current, post = openPost;
+  if (!content || !chat || !post || sendingComment) return;
+  sendingComment = true;
+  $('commentSend').disabled = true;
+  input.value = '';
+  try {
+    const { data, error } = await sb.from('messages')
+      .insert({ chat_id: chat.id, sender_id: me.id, content, parent_id: post })
+      .select().single();
+    if (error) throw error;
+    addMessage(data);
+  } catch (e) {
+    toast(errText(e));
+    if (openPost === post && !input.value) input.value = content;
+    refreshChannel();
+  } finally {
+    sendingComment = false;
+    $('commentSend').disabled = false;
+  }
+}
+$('commentSend').addEventListener('pointerdown', e => e.preventDefault());
+$('commentSend').onclick = sendComment;
+$('commentInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer:coarse)').matches) {
+    e.preventDefault();
+    sendComment();
+  }
+});
 
 /* ================= Отправка ================= */
 let sending = false;
@@ -1138,7 +1605,7 @@ function renderProfile() {
   if (!myProfile) return;
   setAvatar($('myAvatar'), myProfile.avatar_emoji);
   setName($('myName'), myProfile.username, myProfile);
-  $('myEmail').textContent = me.email;
+  renderEmail();
   renderAvatarPicker();
 }
 
@@ -1196,6 +1663,52 @@ $('nickForm').onsubmit = async ev => {
   closeNickForm();
   applyMyProfile(data);
   toast('Ник изменён', true);
+};
+
+/* ----- Смена почты ----- */
+function renderEmail() {
+  if (!me) return;
+  $('myEmail').textContent = me.email;
+  // пока новая почта не подтверждена по ссылке, входить нужно со старой
+  $('emailPending').hidden = !me.new_email;
+  $('emailPending').textContent = me.new_email ? `Ждёт подтверждения по ссылке из письма: ${me.new_email}` : '';
+}
+function showEmailError(text) {
+  $('emailError').textContent = text;
+  $('emailError').hidden = !text;
+}
+function closeEmailForm() {
+  $('emailForm').hidden = true;
+  $('emailInput').value = '';
+  showEmailError('');
+}
+$('editEmailBtn').onclick = () => {
+  if (!$('emailForm').hidden) return closeEmailForm();
+  $('emailForm').hidden = false;
+  $('emailInput').focus();
+};
+$('emailCancel').onclick = closeEmailForm;
+$('emailInput').oninput = () => showEmailError('');
+$('emailForm').onsubmit = async ev => {
+  ev.preventDefault();
+  const email = $('emailInput').value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showEmailError('Введите почту в виде name@example.com');
+  if (email === me.email) return showEmailError('Эта почта уже указана');
+  $('emailSave').disabled = true;
+  // после перехода по ссылке из письма вернёмся на эту же страницу (только если она на хостинге)
+  const options = location.protocol.startsWith('http') ? { emailRedirectTo: location.origin + location.pathname } : {};
+  const { data, error } = await sb.auth.updateUser({ email }, options);
+  $('emailSave').disabled = false;
+  if (error) {
+    if (/already (been )?registered|already exists/i.test(error.message)) return showEmailError('Эта почта уже занята');
+    if (/not authorized|sending/i.test(error.message)) return showEmailError('Сервер не смог отправить письмо. Нужно настроить SMTP в Supabase');
+    return showEmailError(errText(error));
+  }
+  closeEmailForm();
+  if (!me) return;
+  Object.assign(me, data.user);
+  renderEmail();
+  toast(data.user.email === email ? 'Почта изменена' : 'Проверьте письмо для подтверждения', true);
 };
 
 /* ----- «О себе» и выход ----- */
@@ -1315,11 +1828,24 @@ $('settingsBtn').onclick = () => { markSettings(); $('settingsModal').hidden = f
 
 /* ================= Новый чат ================= */
 let allUsers = [];
+let createType = 'chat';           // 'chat' или 'channel'
+function setCreateType(type) {
+  createType = type;
+  document.querySelectorAll('[data-type]').forEach(b => b.setAttribute('aria-pressed', b.dataset.type === type));
+  $('channelFields').hidden = type !== 'channel';
+  $('pickHint').textContent = type === 'channel' ? 'Добавить подписчиков (необязательно)' : 'Один человек — личный чат, несколько — группа';
+  updateCreateState();
+}
+document.querySelectorAll('[data-type]').forEach(b => b.onclick = () => setCreateType(b.dataset.type));
 $('newChatBtn').onclick = async () => {
   selected.clear();
   allUsers = [];
   $('userSearch').value = $('groupTitle').value = '';
-  updateCreateState();
+  newPicker = newPicker || makePicker($('newEmoji'));
+  newPicker.set('📢');
+  $('newTitle').value = $('newDesc').value = '';
+  $('newComments').checked = true;
+  setCreateType('chat');
   $('userList').replaceChildren(el('div', 'spinner'));
   $('newChatModal').hidden = false;
 
@@ -1354,14 +1880,53 @@ function renderUsers() {
 $('userSearch').oninput = renderUsers;
 
 function updateCreateState() {
+  if (createType === 'channel') {
+    $('groupTitle').hidden = true;
+    $('createBtn').disabled = !$('newTitle').value.trim();
+    $('createBtn').textContent = selected.size ? `Создать канал (+${selected.size})` : 'Создать канал';
+    return;
+  }
   const group = selected.size > 1;
   $('groupTitle').hidden = !group;
   $('createBtn').disabled = !selected.size || (group && !$('groupTitle').value.trim());
   $('createBtn').textContent = group ? `Создать группу (${selected.size})` : 'Создать чат';
 }
 $('groupTitle').oninput = updateCreateState;
+$('newTitle').oninput = updateCreateState;
+
+async function createChannel() {
+  const emoji = newPicker.get();
+  if (emoji === null) return;
+  const btn = $('createBtn');
+  btn.disabled = true;
+  btn.textContent = 'Создаём…';
+  try {
+    const { data: chatId, error } = await sb.rpc('create_channel', {
+      p_title: $('newTitle').value.trim(), p_avatar_emoji: emoji,
+      p_description: $('newDesc').value.trim(), p_member_ids: [...selected]
+    });
+    if (error) throw error;
+    // create_channel не принимает настройку комментариев, поэтому выключаем отдельным вызовом
+    if (!$('newComments').checked) {
+      const off = await sb.rpc('update_channel', {
+        p_chat_id: chatId, p_title: $('newTitle').value.trim(), p_avatar_emoji: emoji,
+        p_description: $('newDesc').value.trim(), p_comments_enabled: false
+      });
+      if (off.error) toast('Канал создан, но комментарии отключить не удалось');
+    }
+    await loadChats();
+    $('newChatModal').hidden = true;
+    const chat = chats.find(c => c.id === chatId);
+    if (chat) openChat(chat);
+  } catch (e) {
+    toast(errText(e));
+  } finally {
+    updateCreateState();
+  }
+}
 
 $('createBtn').onclick = async () => {
+  if (createType === 'channel') return createChannel();
   const members = [...selected];
   const isGroup = members.length > 1;
   const btn = $('createBtn');
@@ -1370,7 +1935,7 @@ $('createBtn').onclick = async () => {
   try {
     await loadChats();
     // если личный чат с этим человеком уже есть — просто открываем его
-    let chat = !isGroup && chats.find(c => !c.is_group && c.members.includes(members[0]));
+    let chat = !isGroup && chats.find(c => !c.is_group && !c.is_channel && c.members.includes(members[0]));
     if (!chat) {
       const title = isGroup ? $('groupTitle').value.trim()
                             : `${myProfile.username} и ${profileOf(members[0]).username}`;
@@ -1392,7 +1957,9 @@ $('createBtn').onclick = async () => {
 
 /* Закрытие окон: крестик или клик по затемнению */
 document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e => {
-  if (e.target === o || e.target.closest('[data-close]')) o.hidden = true;
+  if (e.target !== o && !e.target.closest('[data-close]')) return;
+  if (o.id === 'commentsModal') closeComments();
+  else o.hidden = true;
 }));
 
 /* ================= Автоудаление и обновление ================= */
@@ -1400,10 +1967,11 @@ document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e
 setInterval(() => {
   if (!me) return;
   checkBlocked();
-  $('messages').querySelectorAll('.msg').forEach(n => {
+  $('app').querySelectorAll('.msg').forEach(n => {
     if (Date.now() - n.dataset.time >= DAY_MS) { shownIds.delete(n.dataset.id); n.remove(); }
   });
   if (current) updateEmpty();
+  if (openPost) commentsEmpty();
   renderChats();
 }, 30000);
 
@@ -1412,7 +1980,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden || !me) return;
   checkBlocked();
   loadChats();
-  loadReaders();
+  if (current?.is_channel) refreshChannel();
+  else loadReaders();
   loadHistory();                   // заодно отметит чат прочитанным
 });
 
