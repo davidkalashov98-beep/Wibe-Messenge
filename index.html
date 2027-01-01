@@ -196,7 +196,7 @@ input:focus,textarea:focus{border-color:var(--accent);outline:none}
 
 /* ===== Вкладки и нижняя панель ===== */
 .tab-page{flex:1;min-height:0;display:flex;flex-direction:column;animation:fade .25s ease}
-.tabbar{display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel);border-top:1px solid var(--line);
+.tabbar{display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border-top:1px solid var(--line);
   padding-bottom:env(safe-area-inset-bottom)}
 .tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px;font-size:12px;color:var(--muted);transition:color .2s}
 .tabbar button[aria-selected="true"]{color:var(--accent)}
@@ -358,6 +358,43 @@ header .actions{display:flex;gap:8px}
 .my-gold{justify-content:center;font-size:18px}
 .reward{display:flex;align-items:center;gap:4px;font-weight:800;font-size:14px;white-space:nowrap}
 
+/* ===== Мини-игра «Доставь сообщение» ===== */
+.game-card{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:22px 16px;border-radius:20px;
+  background:var(--panel);border:2px solid var(--accent);box-shadow:0 0 22px color-mix(in srgb,var(--accent) 45%,transparent)}
+.game-card h2{font-family:ui-monospace,"Courier New",monospace;font-size:20px;text-transform:uppercase;letter-spacing:1px}
+.game-card p{color:var(--muted);font-size:14px}
+.game-card>svg{width:110px;height:90px}
+.best{font-family:ui-monospace,"Courier New",monospace;font-weight:800;color:var(--author)}
+#runner{background:var(--bg)}
+.field{position:relative;flex:1;min-height:0;display:flex;justify-content:center;padding:6px}
+#track{width:100%;height:100%;display:block}
+#track .road{fill:var(--panel);stroke:var(--accent);stroke-width:3}
+#track .grid{stroke:var(--line);stroke-width:1;fill:none}
+#track .obstacles{filter:drop-shadow(0 0 5px var(--accent))}
+#track .block{fill:var(--accent)}
+#track .mover{fill:#ec4899}
+#track .gate{fill:#0891b2}
+#track .pixel{fill:#fff;opacity:.55}
+#track .star{fill:#ffd23f;stroke:#b86a00;stroke-width:1.5}
+#track .bubble-msg{filter:drop-shadow(0 0 6px #a855f7)}
+#track .bubble-msg rect,#track .bubble-msg path{fill:#a855f7}
+#track text{font:700 13px ui-monospace,"Courier New",monospace;fill:#fff;text-anchor:middle}
+#track .hud{font-size:14px;fill:var(--text);text-anchor:start}
+#track .robot{fill:var(--panel-2);stroke:var(--author);stroke-width:2.5;stroke-linecap:round}
+#track .robot .eye{fill:#22d3ee;stroke:none}
+#track .finish{fill:var(--author)}
+.game-over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;
+  text-align:center;background:var(--overlay);animation:fadein .2s}
+.game-over .box{width:100%;max-width:300px;display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 18px;
+  border-radius:20px;background:var(--panel);border:2px solid var(--accent)}
+.game-over b{font-family:ui-monospace,"Courier New",monospace;font-size:18px}
+.game-over .svg{width:52px;height:52px;color:var(--author)}
+.pad{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
+.pad button{height:76px;display:grid;place-items:center;border-radius:18px;background:var(--panel-2);border:2px solid var(--accent);
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pad button.pressed{background:var(--accent);color:var(--on-accent);transform:scale(.97)}
+.pad .svg{width:38px;height:38px;stroke-width:3}
+
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}.spinner{animation-duration:1.5s!important;animation-iteration-count:infinite}}
 
 /* ===== Геймерский дизайн: обои в тёмной теме ===== */
@@ -436,6 +473,23 @@ header .actions{display:flex;gap:8px}
       <div class="list" id="chatList"></div>
     </div>
 
+    <div class="tab-page" id="gamesTab" hidden>
+      <div class="profile-scroll">
+        <div class="shop">
+          <div class="game-card">
+            <svg viewBox="-55 -45 110 90" aria-hidden="true" style="fill:none;stroke:var(--author);stroke-width:3;stroke-linejoin:round">
+              <path d="M-42-26h60a10 10 0 0 1 10 10v14a10 10 0 0 1-10 10h-42l-14 12V8a10 10 0 0 1-14-10v-14a10 10 0 0 1 10-10z"/>
+              <path d="M36 30V-30M24-18l12-12 12 12"/>
+            </svg>
+            <h2>Доставь сообщение</h2>
+            <p>Проведи пузырь мимо преград к получателю. Собирай звёзды: +50 очков за каждую.</p>
+            <div class="best" id="cardBest">Рекорд: …</div>
+            <button class="btn" id="playBtn">Играть</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="tab-page" id="shopTab" hidden>
       <div class="profile-scroll">
         <div class="shop">
@@ -502,9 +556,52 @@ header .actions{display:flex;gap:8px}
 
     <nav class="tabbar" role="tablist">
       <button role="tab" data-tab="chats" aria-selected="true"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg>Чаты</button>
+      <button role="tab" data-tab="games" aria-selected="false"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a5 5 0 0 1 4.5 7c-1 2.5-3.5 2.5-5 0l-.5-1H8l-.5 1c-1.5 2.5-4 2.5-5 0A5 5 0 0 1 7 8zM7 10v3M5.5 11.5h3M16 11h0M18 12.5h0"/></svg>Игры</button>
       <button role="tab" data-tab="shop" aria-selected="false"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1 11H5L4 9zM8 9V7a4 4 0 0 1 8 0v2M12 12.5l1 2 2 .3-1.500 1.400.4 2.100-1.900-1-1.900 1 .4-2.100L9 14.800l2-.3z"/></svg>Магазин</button>
       <button role="tab" data-tab="profile" aria-selected="false"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/></svg>Профиль</button>
     </nav>
+  </section>
+
+  <!-- Мини-игра -->
+  <section class="screen" id="runner" hidden>
+    <header>
+      <button class="icon" id="runnerBack" aria-label="Назад"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <h1>Доставь сообщение<small id="runnerBest">Рекорд: …</small></h1>
+    </header>
+    <div class="field">
+      <svg id="track" viewBox="0 0 300 500" preserveAspectRatio="xMidYMid meet" aria-label="Игровое поле">
+        <defs><clipPath id="roadClip"><rect x="0" y="0" width="300" height="500" rx="16"/></clipPath></defs>
+        <g clip-path="url(#roadClip)">
+          <rect class="road" width="300" height="500"/>
+          <path class="grid" id="gridLines"/>
+          <g class="obstacles" id="gObstacles"></g>
+          <g id="gStars"></g>
+          <g id="gFinish">
+            <path class="finish" d="M0 0h20v8H0zM40 0h20v8H40zM80 0h20v8H80zM120 0h20v8h-20zM160 0h20v8h-20zM200 0h20v8h-20zM240 0h20v8h-20zM280 0h20v8h-20zM20 8h20v8H20zM60 8h20v8H60zM100 8h20v8h-20zM140 8h20v8h-20zM180 8h20v8h-20zM220 8h20v8h-20zM260 8h20v8h-20z"/>
+            <g transform="translate(150 -30)"><g class="robot"><path d="M0-22v8" /><circle cx="0" cy="-24" r="3"/><rect x="-20" y="-14" width="40" height="30" rx="8"/>
+<circle class="eye" cx="-8" cy="0" r="4"/><circle class="eye" cx="8" cy="0" r="4"/><path d="M-7 9h14M-20-2h-5v9h5M20-2h5v9h-5"/></g></g>
+          </g>
+          <g class="bubble-msg" id="gPlayer"><rect x="-32" y="-16" width="64" height="30" rx="12"/><path d="M-22 12l-8 10 18-9z"/><text y="4">Привет!</text></g>
+          <g transform="translate(274 34) scale(.7)"><g class="robot"><path d="M0-22v8" /><circle cx="0" cy="-24" r="3"/><rect x="-20" y="-14" width="40" height="30" rx="8"/>
+<circle class="eye" cx="-8" cy="0" r="4"/><circle class="eye" cx="8" cy="0" r="4"/><path d="M-7 9h14M-20-2h-5v9h5M20-2h5v9h-5"/></g></g>
+          <text class="hud" x="12" y="24" id="hudScore">0</text>
+          <text class="hud" x="12" y="44" id="hudDist">0%</text>
+        </g>
+      </svg>
+      <div class="game-over" id="gameOver">
+        <div class="box">
+          <div id="overIcon"></div>
+          <b id="overTitle"></b>
+          <div id="overText"></div>
+          <div class="best" id="overRecord"></div>
+          <button class="btn" id="overBtn">Старт</button>
+        </div>
+      </div>
+    </div>
+    <div class="pad">
+      <button type="button" id="leftBtn" aria-label="Влево"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" id="rightBtn" aria-label="Вправо"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
   </section>
 
   <!-- Открытый чат -->
@@ -763,7 +860,7 @@ const freshOrPinned = () => `created_at.gte."${cutoff()}",is_pinned.eq.true`;
 const profileOf = id => profiles.get(id) || { username: 'Пользователь', avatar_emoji: '👤' };
 
 function show(screen) {
-  ['splash', 'auth', 'home', 'chat'].forEach(id => $(id).hidden = id !== screen);
+  ['splash', 'auth', 'home', 'chat', 'runner'].forEach(id => $(id).hidden = id !== screen);
 }
 function fillEmojiGrid(box, active, onPick) {
   box.replaceChildren(...EMOJIS.map(e => {
@@ -831,6 +928,8 @@ async function handleSession(session) {
     features = {};
     purchases = [];
     unlocked = null;
+    stopGame();
+    best = null;
     show('auth');
     return;
   }
@@ -2047,6 +2146,236 @@ $('dailyBtn').onclick = async () => {
 };
 setInterval(() => { if (me && !$('shopTab').hidden) renderDaily(); }, 1000);
 
+/* ================= Мини-игра «Доставь сообщение» ================= */
+const GAME = { width: 300, playerY: 420, length: 7000, halfW: 28, halfH: 14, side: 240, stars: 10 };
+let run = null;                  // текущий забег
+let frame = 0;                   // id кадра анимации
+let best = null;                 // profiles.runner_best
+const keys = new Set();          // что сейчас нажато: left / right
+const NS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs) => {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  return n;
+};
+const rand = (a, b) => a + Math.random() * (b - a);
+const speedAt = dist => 165 + 85 * Math.min(1, dist / GAME.length);   // сложность растёт плавно
+
+// Трасса создаётся заново перед каждым забегом. Проход в каждом ряду всегда есть
+function makeCourse() {
+  const rows = [];
+  let d = 520, gapCenter = 150;
+  while (d < GAME.length - 250) {
+    const progress = d / GAME.length;
+    const roll = Math.random();
+    if (rows.length > 1 && roll < 0.3) {                   // узкий проход
+      const gap = 120 - 28 * progress;
+      gapCenter = Math.max(gap / 2 + 10, Math.min(290 - gap / 2, gapCenter + rand(-110, 110)));
+      rows.push({ d, type: 'gate', walls: [{ x: 0, w: gapCenter - gap / 2 }, { x: gapCenter + gap / 2, w: 300 - gapCenter - gap / 2 }] });
+    } else if (rows.length > 2 && roll < 0.55) {           // движущаяся стена
+      rows.push({ d, type: 'mover', walls: [{ x: 0, w: 90 }], speed: rand(55, 70 + 50 * progress), phase: rand(0, 420) });
+    } else {                                               // статичный блок
+      const w = rand(70, 120);
+      rows.push({ d, type: 'block', walls: [{ x: rand(0, 300 - w), w }] });
+    }
+    d += 260 - 55 * progress + rand(0, 40);
+  }
+  // звёзды стоят между рядами
+  const stars = Array.from({ length: GAME.stars }, (_, i) => ({ d: 400 + i * (GAME.length - 800) / (GAME.stars - 1), x: rand(35, 265), taken: false }));
+  return { rows, stars };
+}
+// Положение стены в момент t (движущаяся ходит туда-обратно)
+function wallX(row, wall, t) {
+  if (row.type !== 'mover') return wall.x;
+  const span = GAME.width - wall.w;
+  const pos = (row.phase + row.speed * t) % (2 * span);
+  return pos < span ? pos : 2 * span - pos;
+}
+// Столкнулся ли пузырь в точке x на расстоянии dist
+function hitRow(row, x, dist, t) {
+  if (Math.abs(row.d - dist) > GAME.halfH + 13) return false;
+  return row.walls.some(w => {
+    const left = wallX(row, w, t);
+    return x + GAME.halfW > left && x - GAME.halfW < left + w.w;
+  });
+}
+const scoreOf = r => Math.round(r.dist / GAME.length * 1000) + r.taken * 50 + (r.state === 'won' ? 500 : 0);
+
+// Создаёт SVG-фигуры один раз, дальше они только двигаются
+function buildTrack() {
+  run.rows.forEach(row => {
+    row.node = svgEl('g', {});
+    row.rects = row.walls.map(w => {
+      const g = svgEl('g', {});
+      g.append(svgEl('rect', { class: row.type, x: 0, y: -13, width: Math.max(0, w.w), height: 26, rx: 4 }));
+      for (let px = 7; px < w.w - 8; px += 22) g.append(svgEl('rect', { class: 'pixel', x: px, y: -7, width: 6, height: 6 }));
+      row.node.append(g);
+      return g;
+    });
+  });
+  $('gObstacles').replaceChildren(...run.rows.map(r => r.node));
+  run.stars.forEach(star => {
+    star.node = svgEl('path', { class: 'star', d: 'M0-12l3.5 8 8.5 1-6.5 6 2 9-7.500-4.500-7.500 4.500 2-9-6.500-6 8.500-1z' });
+  });
+  $('gStars').replaceChildren(...run.stars.map(x => x.node));
+}
+function drawTrack() {
+  const place = (node, d, x) => {
+    const y = GAME.playerY - (d - run.dist);
+    node.style.display = y > -80 && y < 580 ? '' : 'none';
+    node.setAttribute('transform', `translate(${x} ${y})`);
+  };
+  run.rows.forEach(row => {
+    place(row.node, row.d, 0);
+    row.rects.forEach((g, i) => g.setAttribute('transform', `translate(${wallX(row, row.walls[i], run.time)} 0)`));
+  });
+  run.stars.forEach(s => { place(s.node, s.d, s.x); if (s.taken) s.node.style.display = 'none'; });
+  place($('gFinish'), GAME.length + 20, 0);
+  $('gPlayer').setAttribute('transform', `translate(${run.x} ${GAME.playerY})`);
+  // пиксельная сетка, которая «уезжает» вниз
+  let grid = 'M60 0v500M120 0v500M180 0v500M240 0v500';
+  for (let y = run.dist % 50; y < 500; y += 50) grid += `M0 ${y.toFixed(1)}h300`;
+  $('gridLines').setAttribute('d', grid);
+  $('hudScore').textContent = 'Очки: ' + scoreOf(run);
+  $('hudDist').textContent = 'Путь: ' + Math.floor(run.dist / GAME.length * 100) + '%';
+}
+
+function tick(now) {
+  if (!run || run.state !== 'play') return;
+  const dt = Math.min(0.04, Math.max(0, (now - run.last) / 1000));
+  run.last = now;
+  run.time += dt;
+  run.dist = Math.min(GAME.length, run.dist + speedAt(run.dist) * dt);
+  const dir = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0);
+  run.x = Math.max(GAME.halfW + 2, Math.min(298 - GAME.halfW, run.x + dir * GAME.side * dt));
+  run.stars.forEach(s => {
+    if (!s.taken && Math.abs(s.d - run.dist) < 26 && Math.abs(s.x - run.x) < 40) { s.taken = true; run.taken++; }
+  });
+  if (run.rows.some(row => hitRow(row, run.x, run.dist, run.time))) return endRun('lost');
+  if (run.dist >= GAME.length) return endRun('won');
+  drawTrack();
+  frame = requestAnimationFrame(tick);
+}
+
+/* ----- Экраны «Старт», «Пауза», «Финиш» ----- */
+function showOver(iconBody, title, text, button, action) {
+  $('overIcon').innerHTML = SVG(iconBody);
+  $('overTitle').textContent = title;
+  $('overText').textContent = text;
+  $('overRecord').textContent = bestText();
+  $('overBtn').textContent = button;
+  $('overBtn').onclick = action;
+  $('gameOver').hidden = false;
+}
+const bestText = () => 'Рекорд: ' + (best ?? '…');
+function renderBest() {
+  $('cardBest').textContent = $('runnerBest').textContent = $('overRecord').textContent = bestText();
+}
+async function loadBest() {
+  const user = me;
+  if (!user) return;
+  const { data, error } = await sb.from('profiles').select('runner_best').eq('id', user.id).single();
+  if (me !== user) return;
+  if (error) return toast('Не удалось загрузить рекорд: ' + error.message);
+  best = data.runner_best || 0;
+  renderBest();
+}
+
+function newRun() {
+  cancelAnimationFrame(frame);
+  run = { ...makeCourse(), x: 150, dist: 0, time: 0, taken: 0, state: 'ready', last: 0 };
+  buildTrack();
+  drawTrack();
+}
+function startRun() {
+  if (run?.state !== 'paused') newRun();
+  keys.clear();
+  run.state = 'play';
+  run.last = performance.now();
+  $('gameOver').hidden = true;
+  document.activeElement?.blur();
+  frame = requestAnimationFrame(tick);
+}
+function stopGame() {
+  cancelAnimationFrame(frame);
+  run = null;
+  keys.clear();
+}
+
+async function endRun(state) {
+  run.state = state;
+  cancelAnimationFrame(frame);
+  drawTrack();
+  keys.clear();
+  const finished = run;
+  const score = scoreOf(run);
+  const result = `Очки: ${score} · время: ${run.time.toFixed(1)} с`;
+  if (state === 'won') showOver(ICONS.check2, 'Доставлено!', result, 'Ещё раз', startRun);
+  else showOver('<path d="M12 20s-8-5-8-11a4.500 4.500 0 0 1 8-3 4.500 4.500 0 0 1 8 3c0 6-8 11-8 11zM12 6l-2 5 4 2-2 5"/>',
+    'Сообщение не доставлено', result, 'Попробовать снова', startRun);
+
+  if (!me || score <= 0) return;                // рекорд отправляем только после входа
+  const before = best ?? 0;
+  const { data: reward, error } = await sb.rpc('submit_runner_score', { p_score: score });
+  if (error) return toast('Не удалось сохранить результат: ' + error.message);
+  await loadBest();
+  let note;
+  if (reward > 0) {
+    note = `Новый рекорд! +${reward} GOLD`;
+    await loadBalance();                        // баланс в профиле и магазине
+  } else {
+    note = (best ?? 0) > before ? 'Новый рекорд!' : 'Рекорд не побит';
+  }
+  toast(note, true);
+  if (run === finished) $('overRecord').textContent = `${note} · ${bestText()}`;
+}
+
+$('playBtn').onclick = () => {
+  show('runner');
+  history.pushState({ game: true }, '');
+  newRun();
+  showOver(PAD_ICON, 'Доставь сообщение', 'Кнопки ← → или клавиши A и D', 'Старт', startRun);
+  loadBest();
+};
+const PAD_ICON = '<path d="M7 8h10a5 5 0 0 1 4.500 7c-1 2.500-3.500 2.500-5 0l-.5-1H8l-.5 1c-1.500 2.500-4 2.500-5 0A5 5 0 0 1 7 8z"/>';
+$('runnerBack').onclick = () => history.back();
+document.querySelector('[data-tab="games"]').onclick = () => {
+  switchTab('games');
+  renderBest();
+  loadBest();
+};
+
+/* ----- Управление ----- */
+for (const [id, dir] of [['leftBtn', 'left'], ['rightBtn', 'right']]) {
+  const btn = $(id);
+  const release = () => { keys.delete(dir); btn.classList.remove('pressed'); };
+  btn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    btn.setPointerCapture(e.pointerId);
+    keys.add(dir);
+    btn.classList.add('pressed');
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => btn.addEventListener(type, release));
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+}
+// e.code не зависит от раскладки: A/D работают и на русской
+const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+document.addEventListener('keydown', e => {
+  if ($('runner').hidden || !KEYMAP[e.code]) return;
+  e.preventDefault();
+  keys.add(KEYMAP[e.code]);
+});
+document.addEventListener('keyup', e => { if (KEYMAP[e.code]) keys.delete(KEYMAP[e.code]); });
+window.addEventListener('blur', () => keys.clear());
+// Свернули вкладку — пауза
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden || run?.state !== 'play') return;
+  run.state = 'paused';
+  cancelAnimationFrame(frame);
+  keys.clear();
+  showOver('<path d="M8 5v14M16 5v14"/>', 'Пауза', '', 'Продолжить', startRun);
+});
+
 /* ================= Поиск каналов ================= */
 let searchTimer = null, searchNo = 0;
 async function searchChannels() {
@@ -2146,6 +2475,7 @@ $('backBtn').onclick = () => history.back();
 window.addEventListener('popstate', () => {
   if (!me) return;
   closeChat();
+  stopGame();
   show('home');
   renderChats();
 });
@@ -2155,6 +2485,7 @@ function switchTab(name) {
   document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
   $('chatsTab').hidden = name !== 'chats';
   $('shopTab').hidden = name !== 'shop';
+  $('gamesTab').hidden = name !== 'games';
   $('profileTab').hidden = name !== 'profile';
 }
 async function openProfile() {
